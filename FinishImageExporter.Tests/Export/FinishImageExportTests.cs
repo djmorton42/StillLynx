@@ -166,6 +166,14 @@ public class FinishImageExportTests : IDisposable
     }
 
     [Fact]
+    public async Task No_log_is_written_when_the_setting_is_off()
+    {
+        await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { FailOn = "Command=EventOpen;" }, Settings() with { WriteLog = false }));
+
+        Assert.False(File.Exists(Path.Combine(ExportFolder, FinishImageExport.LogFileName)));
+    }
+
+    [Fact]
     public async Task An_event_without_a_window_has_no_image()
     {
         var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [])));

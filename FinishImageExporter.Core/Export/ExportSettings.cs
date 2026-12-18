@@ -18,6 +18,9 @@ public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder
     /// <summary>The wait between two tries of a copy that failed. Reason: FinishLynx can have a file open for a moment.</summary>
     public TimeSpan CopyRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>True: write <c>remote-control.log</c> (every command and the raw replies) to the export folder.</summary>
+    public bool WriteLog { get; init; } = true;
+
     /// <summary>The texts on the image.</summary>
     public ExportTexts Texts { get; init; } = new();
 }

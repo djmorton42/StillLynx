@@ -63,7 +63,10 @@
   <data name="ErrorExportImage" xml:space="preserve"><value>FinishLynx n'a pas exporté la caméra {0}.</value></data>
   <data name="ErrorWriteImage" xml:space="preserve"><value>Impossible d'écrire l'image de la caméra {0}.</value></data>
   <data name="ErrorUnexpected" xml:space="preserve"><value>L'exportation s'est arrêtée.</value></data>
-  <data name="ErrorCopyKept" xml:space="preserve"><value>La copie et un journal des commandes (remote-control.log) sont conservés dans {0}.</value></data>
+  <data name="ErrorCopyKept" xml:space="preserve"><value>La copie est conservée dans {0}.</value></data>
+  <data name="ErrorCopyAndLogKept" xml:space="preserve"><value>La copie et un journal des commandes (remote-control.log) sont conservés dans {0}.</value></data>
+  <data name="SettingsWriteLog" xml:space="preserve"><value>É_crire un journal des commandes</value></data>
+  <data name="SettingsWriteLogHelp" xml:space="preserve"><value>Chaque exportation écrit remote-control.log dans son dossier temporaire, avec chaque commande et réponse. Pour le diagnostic. Il est supprimé avec le dossier à l'exportation suivante.</value></data>
   <data name="ImageCamera" xml:space="preserve"><value>Caméra {0}</value></data>
   <data name="ImageExported" xml:space="preserve"><value>Exportée le {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>Sans temps</value></data>

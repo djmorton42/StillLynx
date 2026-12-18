@@ -18,6 +18,9 @@ public sealed class UserPreferences
     /// <summary>The remote-control port of the render FinishLynx.</summary>
     public int LynxPort { get; set; } = 7001;
 
+    /// <summary>True: each export writes remote-control.log to its temporary folder.</summary>
+    public bool WriteLog { get; set; } = true;
+
     /// <summary>Where the finished images go.</summary>
     public string OutputFolder { get; set; } = "";
 

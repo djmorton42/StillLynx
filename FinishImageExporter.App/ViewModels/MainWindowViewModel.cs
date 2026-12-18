@@ -186,6 +186,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline))
         {
+            WriteLog = Preferences.WriteLog,
             Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
         };
         // A progress report that comes after the result is ignored. Reason: reports are posted, and a late one must not replace the result.
@@ -217,7 +218,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (ExportException e)
         {
-            Finish(() => ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) : "")));
+            Finish(() => ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format(Preferences.WriteLog ? "ErrorCopyAndLogKept" : "ErrorCopyKept", folder) : "")));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {

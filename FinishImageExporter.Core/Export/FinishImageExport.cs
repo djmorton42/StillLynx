@@ -63,7 +63,10 @@ public sealed class FinishImageExport(
         finally
         {
             DeleteStrayExports(settings.LynxOutputFolder, folder, log);
-            log.TryWriteTo(Path.Combine(folder, LogFileName));
+            if (settings.WriteLog)
+            {
+                log.TryWriteTo(Path.Combine(folder, LogFileName));
+            }
         }
     }
 

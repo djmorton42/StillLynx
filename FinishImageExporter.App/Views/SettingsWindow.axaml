@@ -85,6 +85,10 @@
                     <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
                     <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
                 </Grid>
+                <CheckBox IsChecked="{Binding WriteLog}" Margin="258,0,0,0">
+                    <AccessText Text="{Binding L[SettingsWriteLog]}" />
+                </CheckBox>
+                <TextBlock Classes="help" Text="{Binding L[SettingsWriteLogHelp]}" Margin="286,-4,0,0" />
                 <views:MessageBar Kind="{Binding TestResultKind}" Text="{Binding TestResult}" Margin="0,4,0,0"
                                   IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

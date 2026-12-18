@@ -148,6 +148,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void ChooseLineColour(string colour) => LineColourText = colour;
 
+    public bool WriteLog
+    {
+        get => _preferences.WriteLog;
+        set => Set(value, _preferences.WriteLog, v => _preferences.WriteLog = v);
+    }
+
     public bool LineOutline
     {
         get => _preferences.LineOutline;
