@@ -59,7 +59,7 @@ public class FinishImageExportTests : IDisposable
         new(Output, Temporary, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { CopyRetryDelay = TimeSpan.Zero };
 
     private static FinishImageExport Export(ILynxRemote lynx, Action<string>? delete = null) =>
-        new((_, _) => Task.FromResult(lynx), () => Now, delete);
+        new((_, _, _) => Task.FromResult(lynx), () => Now, delete);
 
     private Task<ExportResult> Run(ILynxRemote lynx, ExportSettings? settings = null, Action<string>? delete = null) =>
         Export(lynx, delete).RunAsync(LifPath, EventPath, "38D", settings ?? Settings(), cancellationToken: TestContext.Current.CancellationToken);
@@ -162,6 +162,7 @@ public class FinishImageExportTests : IDisposable
         Assert.Equal(ExportFailure.OpenEvent, e.Failure);
         Assert.Equal(ExportFolder, e.ExportFolder);
         Assert.True(Directory.Exists(ExportFolder));
+        Assert.Contains("Export stopped (OpenEvent)", File.ReadAllText(Path.Combine(ExportFolder, FinishImageExport.LogFileName)));
     }
 
     [Fact]
@@ -200,7 +201,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task No_connection_is_a_connect_failure()
     {
-        var export = new FinishImageExport((_, _) => throw new SocketException((int)SocketError.ConnectionRefused), () => Now);
+        var export = new FinishImageExport((_, _, _) => throw new SocketException((int)SocketError.ConnectionRefused), () => Now);
 
         var e = await Assert.ThrowsAsync<ExportException>(() =>
             export.RunAsync(LifPath, EventPath, "38D", Settings(), cancellationToken: TestContext.Current.CancellationToken));
@@ -240,7 +241,7 @@ public class FinishImageExportTests : IDisposable
         var earlier = Path.Combine(Temporary, "38D-20261217-101500");
         File.WriteAllText(Path.Combine(Output, "38D-cam1.jpg"), "old");
 
-        var result = await new FinishImageExport((_, _) => Task.FromResult<ILynxRemote>(new FakeLynx([Camera1])), () => Now.AddMinutes(1))
+        var result = await new FinishImageExport((_, _, _) => Task.FromResult<ILynxRemote>(new FakeLynx([Camera1])), () => Now.AddMinutes(1))
             .RunAsync(LifPath, EventPath, "38D", Settings(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(SKBitmap.Decode(Path.Combine(Output, "38D-cam1.jpg")));

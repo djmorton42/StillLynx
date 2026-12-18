@@ -21,8 +21,11 @@ public sealed class LynxRemoteClient : ILynxRemote
     /// <summary>True after a timeout or a broken connection: the replies can no longer be matched to their commands.</summary>
     private bool _broken;
 
-    private LynxRemoteClient(TcpClient tcp, TimeSpan commandTimeout)
+    private readonly RemoteLog? _log;
+
+    private LynxRemoteClient(TcpClient tcp, TimeSpan commandTimeout, RemoteLog? log)
     {
+        _log = log;
         _tcp = tcp;
         _stream = tcp.GetStream();
         _commandTimeout = commandTimeout;
@@ -31,15 +34,19 @@ public sealed class LynxRemoteClient : ILynxRemote
     /// <summary>Connects to FinishLynx.</summary>
     /// <exception cref="TimeoutException">No connection within <paramref name="connectTimeout"/>.</exception>
     /// <exception cref="SocketException">The connection was refused, or the host is not known.</exception>
-    public static async Task<LynxRemoteClient> ConnectAsync(string host, int port, TimeSpan connectTimeout, TimeSpan commandTimeout, CancellationToken cancellationToken = default)
+    /// <param name="log">Gets every command and every piece of data received, or null.</param>
+    public static async Task<LynxRemoteClient> ConnectAsync(string host, int port, TimeSpan connectTimeout, TimeSpan commandTimeout,
+        CancellationToken cancellationToken = default, RemoteLog? log = null)
     {
+        log?.Note($"Connecting to {host}:{port}");
         var tcp = new TcpClient { NoDelay = true };
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(connectTimeout);
         try
         {
             await tcp.ConnectAsync(host, port, timeout.Token).ConfigureAwait(false);
-            return new LynxRemoteClient(tcp, commandTimeout);
+            log?.Note("Connected");
+            return new LynxRemoteClient(tcp, commandTimeout, log);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -63,20 +70,24 @@ public sealed class LynxRemoteClient : ILynxRemote
                 throw new IOException("The connection to FinishLynx is no longer usable.");
             }
 
-            // Lines that came before this command (a banner, a late echo) do not belong to its reply.
+            // Lines that came before this command (a banner, a late echo, a second reply) do not belong to its reply.
             DropCompleteLines();
+            _log?.Sent(command);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_commandTimeout);
             try
             {
                 await _stream.WriteAsync(Encoding.ASCII.GetBytes(command + "\r\n"), timeout.Token).ConfigureAwait(false);
-                var reply = LynxReply.Parse(await ReadReplyLineAsync(command, timeout.Token).ConfigureAwait(false));
+                var line = await ReadReplyLineAsync(command, timeout.Token).ConfigureAwait(false);
+                _log?.Note("Reply: " + line);
+                var reply = LynxReply.Parse(line);
                 return reply.IsOk ? reply : throw new LynxRemoteException(command, reply.Status);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 _broken = true;
+                _log?.Note("No reply in time");
                 throw new TimeoutException($"FinishLynx did not reply to {command} within {_commandTimeout.TotalSeconds:0} s.");
             }
             catch (Exception e) when (e is IOException or SocketException)
@@ -91,21 +102,40 @@ public sealed class LynxRemoteClient : ILynxRemote
         }
     }
 
-    /// <summary>Reads lines until one has the reply. The echo of the command is skipped.</summary>
+    /// <summary>
+    /// Reads lines until the reply to <paramref name="command"/>: the first <c>Reply=</c> after the echo of the command.
+    /// A reply before the echo is left over from an earlier command and is skipped.
+    /// Reason: FinishLynx can send a reply late, and the protocol has no request IDs; the echo marks where this command's output starts.
+    /// </summary>
     /// <returns>The reply, from <c>Reply=</c> to the end of its line.</returns>
     private async Task<string> ReadReplyLineAsync(string command, CancellationToken cancellationToken)
     {
+        var echoed = false;
         while (true)
         {
             while (TakeLine() is { } line)
             {
                 // The echo can be on its own line or, if FinishLynx does not echo the line end, in front of the reply.
-                var text = line.StartsWith(command, StringComparison.Ordinal) ? line[command.Length..] : line;
+                var text = line;
+                var echo = line.IndexOf(command, StringComparison.Ordinal);
+                if (echo >= 0)
+                {
+                    echoed = true;
+                    text = line[(echo + command.Length)..];
+                }
+
                 var start = text.IndexOf("Reply=", StringComparison.Ordinal);
-                if (start >= 0)
+                if (start < 0)
+                {
+                    continue;
+                }
+
+                if (echoed)
                 {
                     return text[start..];
                 }
+
+                _log?.Note("Skipped, before the echo of this command: " + line);
             }
 
             var count = await _stream.ReadAsync(_buffer, cancellationToken).ConfigureAwait(false);
@@ -115,7 +145,9 @@ public sealed class LynxRemoteClient : ILynxRemote
             }
 
             // Latin-1: every byte is one character, so a byte that is not ASCII cannot break the line split.
-            _received.Append(Encoding.Latin1.GetString(_buffer, 0, count));
+            var data = Encoding.Latin1.GetString(_buffer, 0, count);
+            _log?.Received(data);
+            _received.Append(data);
         }
     }
 
@@ -135,8 +167,9 @@ public sealed class LynxRemoteClient : ILynxRemote
 
     private void DropCompleteLines()
     {
-        while (TakeLine() is not null)
+        while (TakeLine() is { } line)
         {
+            _log?.Note("Dropped before the next command: " + line);
         }
     }
 

@@ -11,11 +11,11 @@ namespace FinishImageExporter.Core.Export;
 /// Makes the finish images of one race: copies the event, has the render FinishLynx open the copy and export each camera,
 /// and draws a line at each skater's finish time. One export at a time.
 /// </summary>
-/// <param name="connect">Opens a connection to the render FinishLynx. Tests give a fake.</param>
+/// <param name="connect">Opens a connection to the render FinishLynx, with the timeout and the log of the export. Tests give a fake.</param>
 /// <param name="localNow">The local time now.</param>
 /// <param name="deleteFolder">Deletes a folder and all in it, for the cleanup. Tests give their own.</param>
 public sealed class FinishImageExport(
-    Func<TimeSpan, CancellationToken, Task<ILynxRemote>> connect,
+    Func<TimeSpan, RemoteLog, CancellationToken, Task<ILynxRemote>> connect,
     Func<DateTime>? localNow = null,
     Action<string>? deleteFolder = null)
 {
@@ -25,8 +25,11 @@ public sealed class FinishImageExport(
     private readonly Func<DateTime> _localNow = localNow ?? (() => DateTime.Now);
 
     /// <summary>A connection to a real FinishLynx.</summary>
-    public static Func<TimeSpan, CancellationToken, Task<ILynxRemote>> Tcp(string host, int port) =>
-        async (timeout, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+    public static Func<TimeSpan, RemoteLog, CancellationToken, Task<ILynxRemote>> Tcp(string host, int port) =>
+        async (timeout, log, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken, log).ConfigureAwait(false);
+
+    /// <summary>The log of the remote-control connection in each export folder.</summary>
+    public const string LogFileName = "remote-control.log";
 
     /// <param name="lifFile">The <c>.lif</c> of the race in the results folder.</param>
     /// <param name="eventFile">The <c>.evn</c> of the race in the events folder.</param>
@@ -47,18 +50,24 @@ public sealed class FinishImageExport(
             throw new ExportException(ExportFailure.TemporaryFolder, $"Could not make a folder in {settings.TemporaryFolder}: {e.Message}", inner: e);
         }
 
+        var log = new RemoteLog();
         try
         {
-            return await RunInFolderAsync(folder, lifFile, eventFile, raceNumber, exportTime, settings, progress, cancellationToken).ConfigureAwait(false);
+            return await RunInFolderAsync(folder, lifFile, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
         }
         catch (ExportException e)
         {
+            log.Note($"Export stopped ({e.Failure}): {e.Detail}");
             throw new ExportException(e.Failure, e.Detail, e.Window, e.InnerException) { ExportFolder = folder };
+        }
+        finally
+        {
+            log.TryWriteTo(Path.Combine(folder, LogFileName));
         }
     }
 
     private async Task<ExportResult> RunInFolderAsync(string folder, string lifFile, string eventFile, string raceNumber, DateTime exportTime,
-        ExportSettings settings, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
+        ExportSettings settings, RemoteLog log, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
     {
         // 2. Copy the .lif, the .evn and the images. The event and its images are named after the race: 38D.evn, 38D.i01, ….
         // Reason: a path without spaces or parentheses is the safest for EventOpen. FinishLynx finds the images by the base name of the event.
@@ -93,7 +102,7 @@ public sealed class FinishImageExport(
         ILynxRemote remote;
         try
         {
-            remote = await connect(settings.ConnectTimeout, cancellationToken).ConfigureAwait(false);
+            remote = await connect(settings.ConnectTimeout, log, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception e) when (e is SocketException or TimeoutException or IOException)
         {

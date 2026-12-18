@@ -58,7 +58,7 @@ public class MainWindowViewModelTests : IDisposable
         File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).evn"), "event");
         File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).i01"), "image");
         var lynx = new FakeLynx([FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
-        var viewModel = NewViewModel(_ => new FinishImageExport((_, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
 
         await viewModel.RefreshAsync();
 
@@ -85,7 +85,7 @@ public class MainWindowViewModelTests : IDisposable
     {
         WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n1,28,4,A,B,C,2:47.652,,\r\n");
         File.WriteAllText(Path.Combine(Folder("lynx"), "Semi (38D-1-1).evn"), "event");
-        var viewModel = NewViewModel(_ => new FinishImageExport((_, _) => throw new TimeoutException("No connection.")));
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => throw new TimeoutException("No connection.")));
         viewModel.SetLanguageCommand.Execute("fr");
         await viewModel.RefreshAsync();
         viewModel.SelectedRace = viewModel.Races.Single();

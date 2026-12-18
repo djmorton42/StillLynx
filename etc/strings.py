@@ -65,7 +65,7 @@ S = [
     ("ErrorExportImage", "FinishLynx did not export camera {0}.", "FinishLynx n'a pas exporté la caméra {0}."),
     ("ErrorWriteImage", "Could not write the image of camera {0}.", "Impossible d'écrire l'image de la caméra {0}."),
     ("ErrorUnexpected", "The export stopped.", "L'exportation s'est arrêtée."),
-    ("ErrorCopyKept", "The copy is kept in {0}.", "La copie est conservée dans {0}."),
+    ("ErrorCopyKept", "The copy and a log of the commands (remote-control.log) are kept in {0}.", "La copie et un journal des commandes (remote-control.log) sont conservés dans {0}."),
     ("ImageCamera", "Camera {0}", "Caméra {0}"),
     ("ImageExported", "Exported {0}", "Exportée le {0}"),
     ("ImageNoPlace", "No time", "Sans temps"),

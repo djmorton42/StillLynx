@@ -126,6 +126,37 @@ public class LynxRemoteClientTests
         Assert.Equal(("1", "2"), (first["N"], second["N"]));
     }
 
+    [Fact]
+    public async Task A_late_reply_to_an_earlier_command_is_not_taken_as_the_reply()
+    {
+        var n = 0;
+        // The first command gets a second reply, which arrives after the next command is sent, before its echo.
+        await using var server = new FakeServer(command => ++n == 1
+            ? [command + "\r\nReply=Error;\r\n"]
+            : ["Reply=Unknown;\r\n", command + "\r\n", "Reply=Ok;N=2;\r\n"]);
+        await using var client = await Connect(server);
+
+        await Assert.ThrowsAsync<LynxRemoteException>(() => client.SendAsync("Command=ImageGetInfo;Window=3;", TestContext.Current.CancellationToken));
+        var reply = await client.SendAsync("Command=ImageDraw;Window=1;Zoom=100%;", TestContext.Current.CancellationToken);
+
+        Assert.Equal("2", reply["N"]);
+    }
+
+    [Fact]
+    public async Task The_log_has_each_command_and_the_data_as_it_came()
+    {
+        await using var server = new FakeServer(command => [command + "\r\n", "Reply=Ok;\r\n"]);
+        var log = new RemoteLog();
+        await using var client = await LynxRemoteClient.ConnectAsync("127.0.0.1", server.Port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken, log);
+
+        await client.SendAsync("Command=A;", TestContext.Current.CancellationToken);
+
+        var text = log.ToString();
+        Assert.Contains("> Command=A;\\r\\n", text);
+        Assert.Contains("< Reply=Ok;\\r\\n", text);
+        Assert.Contains("# Reply: Reply=Ok;", text);
+    }
+
     [Theory]
     [InlineData("Error")]
     [InlineData("Unknown")]
