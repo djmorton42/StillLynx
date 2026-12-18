@@ -124,6 +124,32 @@
                 </Grid>
                 <TextBlock Classes="fieldError" Text="{Binding MarginError}" Margin="258,0,0,0"
                            IsVisible="{Binding MarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Grid ColumnDefinitions="250,90,Auto,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <Label Content="{Binding L[SettingsLineColour]}" Target="LineColourBox" />
+                    <TextBox Grid.Column="1" Name="LineColourBox" Text="{Binding LineColourText}" />
+                    <Border Grid.Column="2" Width="28" Height="28" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource BorderStrongBrush}"
+                            Background="{Binding LineColourPreview}" VerticalAlignment="Center" />
+                    <ItemsControl Grid.Column="3" ItemsSource="{Binding LineColourPresets}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Width="22" Height="22" Padding="0" CornerRadius="11" Background="{Binding}" ToolTip.Tip="{Binding}"
+                                        BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
+                                        Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).ChooseLineColourCommand, FallbackValue={x:Null}}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="help" Text="{Binding L[SettingsLineColourHelp]}" />
+                </Grid>
+                <TextBlock Classes="fieldError" Text="{Binding LineColourError}" Margin="258,0,0,0"
+                           IsVisible="{Binding LineColourError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <CheckBox IsChecked="{Binding LineOutline}" Margin="258,0,0,0">
+                    <AccessText Text="{Binding L[SettingsLineOutline]}" />
+                </CheckBox>
+                <TextBlock Classes="help" Text="{Binding L[SettingsLineOutlineHelp]}" Margin="286,-4,0,0" />
             </StackPanel>
         </StackPanel>
     </DockPanel>

@@ -36,6 +36,34 @@ public class FinishImageRendererTests
     }
 
     [Fact]
+    public void The_line_has_the_chosen_colour_and_no_outline_when_the_outline_is_off()
+    {
+        using var image = Image();
+        image.Erase(new SKColor(0xC0, 0xC0, 0xC0)); // Light, like ice: a dark outline would show.
+
+        var (withJpeg, withLayout) = FinishImageRenderer.Render(image, [new(1000, "L4", false)], [], [], new RenderOptions(true, 100, "#FF0000", Outline: true));
+        var (withoutJpeg, withoutLayout) = FinishImageRenderer.Render(image, [new(1000, "L4", false)], [], [], new RenderOptions(true, 100, "FF0000", Outline: false));
+
+        using var with = SKBitmap.Decode(withJpeg);
+        using var without = SKBitmap.Decode(withoutJpeg);
+        var x = withLayout.ImageLeft + 1000 - withLayout.CropLeft;
+        var y = withLayout.ImageTop + 150;
+        var red = without.GetPixel(x, y);
+        Assert.True(red.Red > 200 && red.Green < 80 && red.Blue < 80, red.ToString());
+        Assert.True(with.GetPixel(x + 1, y).Red < 100, "outline");
+        Assert.True(without.GetPixel(x + 1, y).Red > 150, "no outline");
+    }
+
+    [Theory]
+    [InlineData("#FFE000", true)]
+    [InlineData("ffe000", true)]
+    [InlineData(" #00E5FF ", true)]
+    [InlineData("#FFE00", false)]
+    [InlineData("yellow", false)]
+    [InlineData("", false)]
+    public void A_colour_is_six_hex_digits(string text, bool valid) => Assert.Equal(valid, RenderOptions.ParseColour(text) is not null);
+
+    [Fact]
     public void An_approximate_line_is_dashed()
     {
         using var image = Image();

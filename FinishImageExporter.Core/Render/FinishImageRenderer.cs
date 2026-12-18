@@ -8,10 +8,24 @@ namespace FinishImageExporter.Core.Render;
 /// <param name="Approximate">True if the time is in a capture gap: the line is dashed.</param>
 public sealed record FinishMark(int X, string Label, bool Approximate);
 
-/// <summary>How much of the image to keep.</summary>
+/// <summary>How much of the image to keep, and how the lines look.</summary>
 /// <param name="CropToFinish">True: from the first mark − margin to the last mark + margin. False: the full image.</param>
 /// <param name="Margin">Pixels kept on each side of the marks.</param>
-public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300);
+/// <param name="LineColour">The colour of the 1 px line at each mark, as <c>#RRGGBB</c>. Not a colour: the default yellow.</param>
+/// <param name="Outline">True: a 1 px dark outline on each side of the line, so it shows on ice and on dark suits. False: the line alone, and the frames beside it stay visible.</param>
+public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, string LineColour = RenderOptions.DefaultLineColour, bool Outline = true)
+{
+    public const string DefaultLineColour = "#FFE000";
+
+    /// <summary>A colour as <c>#RRGGBB</c> (the <c>#</c> can be left out), or null if the text is not one.</summary>
+    public static SKColor? ParseColour(string text)
+    {
+        var hex = text.Trim().TrimStart('#');
+        return hex.Length == 6 && uint.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var rgb)
+            ? new SKColor((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)
+            : null;
+    }
+}
 
 /// <summary>Where the renderer put things, in the pixels of the result. For tests.</summary>
 /// <param name="CropLeft">The first column of the source image that is in the result.</param>
@@ -38,7 +52,6 @@ public static class FinishImageRenderer
     private const int LabelRowGap = 3;
     private const int MaxLabelRows = 8;
 
-    private static readonly SKColor LineColour = new(0xFF, 0xE0, 0x00);
     private static readonly SKColor OutlineColour = new(0x10, 0x10, 0x10);
     private static readonly SKColor LabelBoxColour = new(0x10, 0x18, 0x24, 0xD0);
     private static readonly SKColor BandColour = new(0x13, 0x20, 0x2E);
@@ -83,10 +96,11 @@ public static class FinishImageRenderer
 
         canvas.DrawBitmap(image, new SKRect(cropLeft, 0, cropRight + 1, image.Height), new SKRect(imageLeft, headerHeight, imageLeft + cropWidth, headerHeight + image.Height));
 
+        var lineColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
         var columns = marks.Select(mark => imageLeft + mark.X - cropLeft).ToList();
         for (var i = 0; i < marks.Count; i++)
         {
-            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, marks[i].Approximate);
+            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, marks[i].Approximate, lineColour, options.Outline);
         }
 
         var labels = PlaceLabels(
@@ -164,17 +178,21 @@ public static class FinishImageRenderer
         return boxes;
     }
 
-    /// <summary>A 1 px yellow line with a 1 px dark outline on each side, so it shows on ice and on dark suits. Dashed if approximate.</summary>
-    private static void DrawLine(SKCanvas canvas, int x, int top, int bottom, bool dashed)
+    /// <summary>A 1 px line, with a 1 px dark outline on each side if <paramref name="withOutline"/>. Dashed if approximate.</summary>
+    private static void DrawLine(SKCanvas canvas, int x, int top, int bottom, bool dashed, SKColor colour, bool withOutline)
     {
         const int dash = 10;
         const int gap = 6;
         using var outline = new SKPaint { Color = OutlineColour, IsAntialias = false };
-        using var line = new SKPaint { Color = LineColour, IsAntialias = false };
+        using var line = new SKPaint { Color = colour, IsAntialias = false };
         for (var y = top; y < bottom; y += dashed ? dash + gap : bottom - top)
         {
             var end = dashed ? Math.Min(y + dash, bottom) : bottom;
-            canvas.DrawRect(new SKRect(x - 1, y, x + 2, end), outline);
+            if (withOutline)
+            {
+                canvas.DrawRect(new SKRect(x - 1, y, x + 2, end), outline);
+            }
+
             canvas.DrawRect(new SKRect(x, y, x + 1, end), line);
         }
     }

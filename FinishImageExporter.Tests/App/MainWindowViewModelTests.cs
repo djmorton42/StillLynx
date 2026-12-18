@@ -112,6 +112,23 @@ public class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public void A_line_colour_is_saved_only_when_it_is_a_colour()
+    {
+        var viewModel = NewViewModel();
+
+        viewModel.Settings.LineColourText = "#12345";
+        Assert.NotNull(viewModel.Settings.LineColourError);
+        Assert.Equal("#FFE000", viewModel.Settings.Preferences.LineColour);
+
+        viewModel.Settings.ChooseLineColourCommand.Execute("#00E5FF");
+        viewModel.Settings.LineOutline = false;
+
+        Assert.Null(viewModel.Settings.LineColourError);
+        var saved = new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load();
+        Assert.Equal(("#00E5FF", false), (saved.LineColour, saved.LineOutline));
+    }
+
+    [Fact]
     public void A_port_that_is_not_a_number_is_not_saved()
     {
         var viewModel = NewViewModel();

@@ -102,6 +102,11 @@
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>
   <data name="SettingsMargin" xml:space="preserve"><value>_Margin (pixels)</value></data>
   <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels kept on each side of the first and last finish lines.</value></data>
+  <data name="SettingsLineColour" xml:space="preserve"><value>_Line colour</value></data>
+  <data name="SettingsLineColourHelp" xml:space="preserve"><value>A colour as #RRGGBB, or click a swatch.</value></data>
+  <data name="LineColourInvalid" xml:space="preserve"><value>The colour is six hexadecimal digits, for example #FFE000.</value></data>
+  <data name="SettingsLineOutline" xml:space="preserve"><value>Dark _outline on each side of the line</value></data>
+  <data name="SettingsLineOutlineHelp" xml:space="preserve"><value>Makes the line easy to see on ice and on dark suits. Without it, the frames beside the line stay visible.</value></data>
   <data name="MarginInvalid" xml:space="preserve"><value>The margin is a number from 0 to 10000.</value></data>
   <data name="AboutTitle" xml:space="preserve"><value>About Finish Image Exporter</value></data>
   <data name="AboutVersion" xml:space="preserve"><value>Version</value></data>

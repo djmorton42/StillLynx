@@ -184,19 +184,40 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsExporting = true;
         var raceNumber = row.RaceNumber;
         var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
-            new RenderOptions(Preferences.CropToFinish, Preferences.Margin))
+            new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline))
         {
             Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
         };
-        var progress = new Progress<ExportProgress>(ShowProgress);
+        // A progress report that comes after the result is ignored. Reason: reports are posted, and a late one must not replace the result.
+        var finished = false;
+        var gate = new Lock();
+        var progress = new Progress<ExportProgress>(step =>
+        {
+            lock (gate)
+            {
+                if (!finished)
+                {
+                    ShowProgress(step);
+                }
+            }
+        });
+        void Finish(Action show)
+        {
+            lock (gate)
+            {
+                finished = true;
+                show();
+            }
+        }
+
         try
         {
             var result = await Task.Run(() => _newExport(Preferences).RunAsync(row.LifPath, eventFile, raceNumber, settings, progress));
-            ShowDone(raceNumber, row.Race, result);
+            Finish(() => ShowDone(raceNumber, row.Race, result));
         }
         catch (ExportException e)
         {
-            ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) : ""));
+            Finish(() => ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) : "")));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {

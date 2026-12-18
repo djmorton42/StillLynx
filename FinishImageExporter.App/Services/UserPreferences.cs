@@ -32,4 +32,10 @@ public sealed class UserPreferences
 
     /// <summary>Pixels kept on each side of the finish lines when cropping.</summary>
     public int Margin { get; set; } = 300;
+
+    /// <summary>The colour of the finish lines, as <c>#RRGGBB</c>.</summary>
+    public string LineColour { get; set; } = Core.Render.RenderOptions.DefaultLineColour;
+
+    /// <summary>True: a dark outline on each side of the finish lines.</summary>
+    public bool LineOutline { get; set; } = true;
 }

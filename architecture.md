@@ -163,7 +163,8 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 `FinishImageExporter.Core/Render/FinishImageRenderer.cs`, with SkiaSharp. Input: the JPEG and the marks `(x, lane, time text, approximate)`. Output: a JPEG (quality 92).
 
 - **Crop**: from the first mark − margin to the last mark + margin, clamped to the image; or the full image (setting). Reason: with auto-capture the image also holds every lap crossing before the finish.
-- **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate.
+- **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate. Settings > Image: the colour (`#RRGGBB`, or a swatch) and whether to draw the outline. Without the outline the frames beside the line stay visible.
+- Check 3 (2026-12-17): the lines were on the skaters on both cameras.
 - **Label** at the top of the line: lane and time, `L4  2:47.652` (the time as in the `.lif`). White text on a dark, slightly transparent box. Labels that would overlap go on a second or third row. Reason: skaters can finish within a few pixels of each other.
 - **Header** above the image (not over it): race number, event name, camera (window number), the time of the export.
 - **Footer**: results without a time (`DNF  L5`) and marks not in the image or approximate.

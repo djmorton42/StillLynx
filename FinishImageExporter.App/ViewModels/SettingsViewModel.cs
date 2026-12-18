@@ -29,6 +29,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             await LynxRemoteClient.ConnectAsync(host, port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), cancellationToken));
         PortText = preferences.LynxPort.ToString(CultureInfo.InvariantCulture);
         MarginText = preferences.Margin.ToString(CultureInfo.InvariantCulture);
+        LineColourText = preferences.LineColour;
         L.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TemporaryFolderHelp));
     }
 
@@ -115,6 +116,42 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             MarginError = L["MarginInvalid"];
         }
+    }
+
+    /// <summary>The line colour as typed. A valid colour (<c>#RRGGBB</c>) is saved at once; an invalid one shows <see cref="LineColourError"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LineColourPreview))]
+    public partial string LineColourText { get; set; }
+
+    [ObservableProperty]
+    public partial string? LineColourError { get; private set; }
+
+    partial void OnLineColourTextChanged(string value)
+    {
+        if (Core.Render.RenderOptions.ParseColour(value) is { } colour)
+        {
+            LineColourError = null;
+            Set($"#{colour.Red:X2}{colour.Green:X2}{colour.Blue:X2}", _preferences.LineColour, v => _preferences.LineColour = v, property: null);
+        }
+        else
+        {
+            LineColourError = L["LineColourInvalid"];
+        }
+    }
+
+    /// <summary>The saved line colour, for the swatch beside the box.</summary>
+    public string LineColourPreview => _preferences.LineColour;
+
+    /// <summary>The colours offered as swatches.</summary>
+    public IReadOnlyList<string> LineColourPresets { get; } = ["#FFE000", "#FF2020", "#00E5FF", "#FF00FF", "#40FF40", "#FFFFFF"];
+
+    [RelayCommand]
+    private void ChooseLineColour(string colour) => LineColourText = colour;
+
+    public bool LineOutline
+    {
+        get => _preferences.LineOutline;
+        set => Set(value, _preferences.LineOutline, v => _preferences.LineOutline = v);
     }
 
     public bool CropToFinish
