@@ -80,7 +80,8 @@ public class FinishImageExportTests : IDisposable
         var result = await Run(new FakeLynx([Camera1]));
 
         Assert.Equal(ExportFolder, result.ExportFolder);
-        string[] copied = ["38D-1-01.lif", EventName + ".evn", EventName + ".i01", EventName + ".i02"];
+        // The event and its images are named after the race. Reason: no spaces or parentheses in the path FinishLynx opens.
+        string[] copied = ["38D-1-01.lif", "38D.evn", "38D.i01", "38D.i02"];
         Assert.All(copied, name => Assert.True(File.Exists(Path.Combine(ExportFolder, name)), name));
     }
 
@@ -91,11 +92,11 @@ public class FinishImageExportTests : IDisposable
 
         await Run(lynx);
 
-        var copiedEvent = Path.Combine(ExportFolder, EventName + ".evn");
+        var copiedEvent = Path.Combine(ExportFolder, "38D.evn");
         var exported = Path.Combine(ExportFolder, "cam1.jpg");
         Assert.Equal(
             [
-                $"Command=EventOpen;File=\"{copiedEvent}\";",
+                $"Command=EventOpen;File={copiedEvent};",
                 "Command=ImageGetInfo;Window=1;Options=4;",
                 "Command=ImageGetInfo;Window=2;Options=4;",
                 "Command=ImageDraw;Window=1;Zoom=100%;",
@@ -149,7 +150,7 @@ public class FinishImageExportTests : IDisposable
 
         await Run(lynx, Settings(forLynx: lynxRoot));
 
-        Assert.Equal($"Command=EventOpen;File=\"{lynxRoot}\\38D-20261217-101500\\{EventName}.evn\";", lynx.Commands[0]);
+        Assert.Equal($"Command=EventOpen;File={lynxRoot}\\38D-20261217-101500\\38D.evn;", lynx.Commands[0]);
         Assert.EndsWith(@"File=C:\Lynx\FinishImageTmp\38D-20261217-101500\cam1.jpg;", lynx.Commands[^1]);
     }
 

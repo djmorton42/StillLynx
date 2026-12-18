@@ -5,12 +5,16 @@ namespace FinishImageExporter.Tests.RemoteControl;
 public class LynxCommandsTests
 {
     [Fact]
-    public void A_value_with_spaces_or_signs_is_in_double_quotes()
+    public void A_value_with_spaces_is_not_quoted()
     {
-        var command = LynxCommands.Format("EventOpen", ("File", @"C:\Lynx\tmp\38D-20261217-101500\M 1000 Semi 38D (38D-1-1).evn"));
+        var command = LynxCommands.Format("EventOpen", ("File", @"C:\Users\Timing Laptop\tmp\38D-20261217-101500\38D.evn"));
 
-        Assert.Equal(@"Command=EventOpen;File=""C:\Lynx\tmp\38D-20261217-101500\M 1000 Semi 38D (38D-1-1).evn"";", command);
+        Assert.Equal(@"Command=EventOpen;File=C:\Users\Timing Laptop\tmp\38D-20261217-101500\38D.evn;", command);
     }
+
+    [Fact]
+    public void Only_a_value_with_a_semicolon_is_in_double_quotes() =>
+        Assert.Equal("Command=EventOpen;File=\"C:\\a;b\\38D.evn\";", LynxCommands.Format("EventOpen", ("File", @"C:\a;b\38D.evn")));
 
     [Fact]
     public void A_plain_value_is_not_quoted() =>

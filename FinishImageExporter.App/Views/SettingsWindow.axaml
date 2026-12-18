@@ -79,6 +79,12 @@
                 </Grid>
                 <TextBlock Classes="fieldError" Text="{Binding PortError}" Margin="258,0,0,0"
                            IsVisible="{Binding PortError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Grid ColumnDefinitions="250,*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <Label Content="{Binding L[SettingsCommand]}" Target="CommandBox" />
+                    <TextBox Grid.Column="1" Name="CommandBox" Text="{Binding CommandText}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                    <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
+                </Grid>
                 <views:MessageBar Kind="{Binding TestResultKind}" Text="{Binding TestResult}" Margin="0,4,0,0"
                                   IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

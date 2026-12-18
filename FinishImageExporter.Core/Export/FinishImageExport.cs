@@ -60,7 +60,9 @@ public sealed class FinishImageExport(
     private async Task<ExportResult> RunInFolderAsync(string folder, string lifFile, string eventFile, string raceNumber, DateTime exportTime,
         ExportSettings settings, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
     {
-        // 2. Copy the .lif, the .evn and the images.
+        // 2. Copy the .lif, the .evn and the images. The event and its images are named after the race: 38D.evn, 38D.i01, ….
+        // Reason: a path without spaces or parentheses is the safest for EventOpen. FinishLynx finds the images by the base name of the event.
+        var copyName = TemporaryFolders.SafeName(raceNumber);
         progress?.Report(new ExportProgress(ExportStage.Copying, raceNumber));
         string[] sources;
         try
@@ -74,7 +76,8 @@ public sealed class FinishImageExport(
 
         foreach (var source in sources)
         {
-            await CopyAsync(source, Path.Combine(folder, Path.GetFileName(source)), settings.CopyRetryDelay, cancellationToken).ConfigureAwait(false);
+            var name = source == lifFile ? Path.GetFileName(source) : copyName + Path.GetExtension(source).ToLowerInvariant();
+            await CopyAsync(source, Path.Combine(folder, name), settings.CopyRetryDelay, cancellationToken).ConfigureAwait(false);
         }
 
         // 3. The marks come from the copied .lif. Reason: the times and the image then come from the same moment.
@@ -101,7 +104,7 @@ public sealed class FinishImageExport(
 
         // 5. Open the copy.
         progress?.Report(new ExportProgress(ExportStage.OpeningEvent, raceNumber));
-        var copiedEvent = Path.Combine(folder, Path.GetFileName(eventFile));
+        var copiedEvent = Path.Combine(folder, copyName + ".evn");
         await Step(ExportFailure.OpenEvent, 0, () => remote.EventOpenAsync(ForLynx(copiedEvent, settings), cancellationToken)).ConfigureAwait(false);
 
         // 6. The windows: ImageGetInfo for 1, 2, … until one does not reply Ok.

@@ -86,13 +86,16 @@
   <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
   <data name="TestRunning" xml:space="preserve"><value>Connecting…</value></data>
   <data name="TestOk" xml:space="preserve"><value>Connected. FinishLynx replied {0}</value></data>
-  <data name="TestError" xml:space="preserve"><value>Connected, but FinishLynx replied {0}. Is an event open?</value></data>
+  <data name="TestError" xml:space="preserve"><value>Connected, but FinishLynx replied {0}.</value></data>
+  <data name="SettingsCommand" xml:space="preserve"><value>Co_mmand</value></data>
+  <data name="SettingsSend" xml:space="preserve"><value>_Send</value></data>
+  <data name="SettingsCommandHelp" xml:space="preserve"><value>For checks and diagnosis: sends one remote-control command to FinishLynx as typed, and shows the reply.</value></data>
   <data name="TestFailed" xml:space="preserve"><value>Could not connect. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>The port is a number from 1 to 65535.</value></data>
   <data name="SettingsTemporary" xml:space="preserve"><value>Temporary folder</value></data>
   <data name="SettingsTemporaryFolder" xml:space="preserve"><value>Temporary _folder</value></data>
   <data name="SettingsTemporaryHelp" xml:space="preserve"><value>Where races are copied for FinishLynx. Leave empty for the default folder ({0}).</value></data>
-  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Temporary folder as FinishLynx _sees it</value></data>
+  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Folder as FinishLynx _sees it</value></data>
   <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Leave empty when this app runs on the FinishLynx computer. Otherwise the temporary folder must be a folder both computers reach, and this is its path on the FinishLynx computer, for example C:\Lynx\FinishImageTmp.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Crop around the finish</value></data>

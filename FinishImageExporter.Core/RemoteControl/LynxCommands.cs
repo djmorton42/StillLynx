@@ -76,7 +76,8 @@ public static class LynxCommands
 {
     /// <summary>
     /// A command packet without the line end: <c>Command=name;Name=Value;…</c>.
-    /// A value with <c>;</c>, <c>=</c>, <c>"</c> or a space is in double quotes. Reason: the protocol allows quoted values, and a path can have spaces.
+    /// Only a value with <c>;</c> is in double quotes. Reason: FinishLynx showed "error opening file" for a quoted path with spaces,
+    /// so it probably reads the quotes as part of the name; a space or <c>=</c> in a value needs no quotes, as pairs end at <c>;</c>.
     /// </summary>
     public static string Format(string command, params (string Name, string Value)[] options)
     {
@@ -122,5 +123,5 @@ public static class LynxCommands
     private static (string, string) Window(int window) => ("Window", window.ToString(CultureInfo.InvariantCulture));
 
     private static string Quote(string value) =>
-        value.IndexOfAny([';', '=', '"', ' ']) >= 0 ? "\"" + value.Replace("\"", "", StringComparison.Ordinal) + "\"" : value;
+        value.Contains(';', StringComparison.Ordinal) ? "\"" + value.Replace("\"", "", StringComparison.Ordinal) + "\"" : value;
 }

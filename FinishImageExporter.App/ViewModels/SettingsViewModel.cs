@@ -145,7 +145,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial MessageKind TestResultKind { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(TestConnectionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TestConnectionCommand), nameof(SendCommandCommand))]
     public partial bool IsTesting { get; private set; }
 
     [RelayCommand]
@@ -191,24 +191,39 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private bool CanTestConnection() => !IsTesting;
 
+    /// <summary>A remote-control command to send by hand, for the checks on equipment. The reply shows in <see cref="TestResult"/>.</summary>
+    [ObservableProperty]
+    public partial string CommandText { get; set; } = "Command=ImageGetInfo;Window=1;Options=;";
+
     /// <summary>Connects to FinishLynx and sends <c>ImageGetInfo</c> for window 1. Shows the reply or the error.</summary>
     [RelayCommand(CanExecute = nameof(CanTestConnection))]
-    private async Task TestConnection()
+    private Task TestConnection() => SendAsync(LynxCommands.Format("ImageGetInfo", ("Window", "1"), ("Options", "")));
+
+    /// <summary>Sends <see cref="CommandText"/> as it is and shows the reply. Reason: the checks on the FinishLynx computer need no other tool.</summary>
+    [RelayCommand(CanExecute = nameof(CanTestConnection))]
+    private Task SendCommand() => SendAsync(CommandText.Trim());
+
+    private async Task SendAsync(string command)
     {
+        if (command.Length == 0)
+        {
+            return;
+        }
+
         IsTesting = true;
         TestResultKind = MessageKind.Info;
         TestResult = L["TestRunning"];
         try
         {
             await using var remote = await _connect(LynxHost, _preferences.LynxPort, CancellationToken.None);
-            var reply = await remote.SendAsync(LynxCommands.Format("ImageGetInfo", ("Window", "1"), ("Options", "")));
+            var reply = await remote.SendAsync(command);
             TestResultKind = MessageKind.Success;
-            TestResult = L.Format("TestOk", string.Concat(reply.Values.Select(pair => $"{pair.Key}={pair.Value};")).Insert(0, $"Reply={reply.Status};"));
+            TestResult = L.Format("TestOk", $"Reply={reply.Status};" + string.Concat(reply.Values.Select(pair => $"{pair.Key}={pair.Value};"))) + "\n" + command;
         }
         catch (LynxRemoteException e)
         {
             TestResultKind = MessageKind.Warning;
-            TestResult = L.Format("TestError", e.Status);
+            TestResult = L.Format("TestError", e.Status) + "\n" + command;
         }
         catch (Exception e) when (e is System.Net.Sockets.SocketException or TimeoutException or IOException or ArgumentException)
         {

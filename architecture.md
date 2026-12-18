@@ -54,7 +54,8 @@ If 1, 2 or 3 fails, stop and rethink.
 
 The app was built before the checks. It assumes:
 
-- Check 1: `EventOpen` accepts an absolute path, and a value with spaces, `;`, `=` or `"` in double quotes (the protocol says values are "optionally quoted"). `LynxCommands.Format` does the quoting.
+- Check 1: `EventOpen` accepts an absolute path without quotes. First result on equipment (2026-12-17): `EventOpen` with the path in double quotes (`File="C:\...\M 1000 Semi 38D (38D-1-1).evn";`) made FinishLynx show "error opening file", probably because it reads the quotes as part of the name. Since then, only a value with `;` is quoted, and the copy of the event and its images is named after the race (`38D.evn`, `38D.i01`, …), so the path has no spaces or parentheses unless the temporary folder has them. Still to confirm: that the unquoted absolute path opens, and that FinishLynx finds the renamed images (the `.evn` is binary and has no image file names in plain text).
+- Checks by hand: Settings has a Command box that sends one command as typed and shows the reply. Reason: the FinishLynx computer has no Python for `etc/lynxrc.py`.
 - Check 2: `ImageExport` writes to an absolute path in an existing folder. The app reads the file after the reply, and tries again for up to 2 s if it is missing or incomplete.
 - Check 3: the JPEG is `ImageSize` wide and high, and its column x is `Hash=x`, for both orientations. A JPEG of another size stops the export with an error; an orientation problem would not be detected.
 - Check 5: `ImageGetInfo` for a window that does not exist replies something other than `Ok`. If it replies `Ok` (for example with window 1's values), the export makes images for windows that do not exist, up to 9.
@@ -115,7 +116,7 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 `FinishImageExporter.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Copying 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
 
 1. **Make the temporary export folder**: `<temporary folder>\<race>-<yyyyMMdd-HHmmss>`. A new folder each time. Reason: the render FinishLynx keeps the last copy open, and Windows does not delete or overwrite open files.
-2. **Copy** the `.lif`, the `.evn` and every `<same base name>.iNN` into it. Open the sources read-only with `FileShare.ReadWrite | FileShare.Delete`. Reason: FinishLynx can have them open. If a copy fails, retry twice after 1 s, then stop with the error.
+2. **Copy** the `.lif`, the `.evn` and every `<same base name>.iNN` into it. The `.evn` and the images get the race as base name (`38D.evn`, `38D.i01`); the `.lif` keeps its name. Open the sources read-only with `FileShare.ReadWrite | FileShare.Delete`. Reason: FinishLynx can have them open. If a copy fails, retry twice after 1 s, then stop with the error.
 3. **Read the copied `.lif`** (`LifFile.Parse`). The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. Reason: the times and the image then come from the same moment.
 4. **Connect** to the render FinishLynx (5 s timeout).
 5. **EventOpen** the copied `.evn`, by its path as FinishLynx sees it (Temporary folder as FinishLynx sees it + the export folder name + the file name).
@@ -143,7 +144,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 - `SendAsync(command)`: writes `command + "\r\n"` (ASCII); reads lines until one starts with `Reply=`; skips the echo (the line that equals the command). Timeout 30 s per command.
 - One command at a time. Reason: the protocol has no request IDs.
 - Reply: `Ok`, `Error` or `Unknown`, and the `Name=Value` pairs. `Error` and `Unknown` throw `LynxRemoteException` with the command.
-- Values with `;`, `=` or spaces are quoted (`File="...";`), if check 1 confirms quotes.
+- Only a value with `;` is quoted (`File="...";`). A quoted path made FinishLynx fail to open the file (check 1).
 - Times are written as `m:ss.ffff` (invariant culture) and read with `LifFile.ParseTime`.
 - Helpers: `EventOpenAsync(path)`, `GetImageInfoAsync(window, options)`, `SetZoomAsync(window, percent)`, `HashTimeAsync(window, time)`, `ExportAsync(window, path)`.
 

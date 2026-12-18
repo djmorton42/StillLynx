@@ -86,13 +86,16 @@
   <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>
   <data name="TestRunning" xml:space="preserve"><value>Connexion…</value></data>
   <data name="TestOk" xml:space="preserve"><value>Connecté. FinishLynx a répondu {0}</value></data>
-  <data name="TestError" xml:space="preserve"><value>Connecté, mais FinishLynx a répondu {0}. Une épreuve est-elle ouverte?</value></data>
+  <data name="TestError" xml:space="preserve"><value>Connecté, mais FinishLynx a répondu {0}.</value></data>
+  <data name="SettingsCommand" xml:space="preserve"><value>Co_mmande</value></data>
+  <data name="SettingsSend" xml:space="preserve"><value>_Envoyer</value></data>
+  <data name="SettingsCommandHelp" xml:space="preserve"><value>Pour les vérifications et le diagnostic. Envoie une commande de contrôle à distance à FinishLynx telle quelle, et affiche la réponse.</value></data>
   <data name="TestFailed" xml:space="preserve"><value>Connexion impossible. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>Le port est un nombre de 1 à 65535.</value></data>
   <data name="SettingsTemporary" xml:space="preserve"><value>Dossier temporaire</value></data>
   <data name="SettingsTemporaryFolder" xml:space="preserve"><value>_Dossier temporaire</value></data>
   <data name="SettingsTemporaryHelp" xml:space="preserve"><value>L'endroit où les courses sont copiées pour FinishLynx. Laissez vide pour le dossier par défaut ({0}).</value></data>
-  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Dossier temporaire _vu par FinishLynx</value></data>
+  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Dossier _vu par FinishLynx</value></data>
   <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Laissez vide si cette application tourne sur l'ordinateur FinishLynx. Sinon, le dossier temporaire doit être un dossier que les deux ordinateurs atteignent, et ceci est son chemin sur l'ordinateur FinishLynx.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Rogner autour de l'arrivée</value></data>
