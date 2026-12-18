@@ -23,6 +23,62 @@ public partial class MainWindow : Window
         Closed += (_, _) => poll.Stop();
 
         AddShortcuts();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel viewModel)
+            {
+                viewModel.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName is nameof(MainWindowViewModel.SelectedImage))
+                    {
+                        ShowImage(viewModel.SelectedImage);
+                    }
+                    else if (e.PropertyName is nameof(MainWindowViewModel.Zoom))
+                    {
+                        ApplyZoom(viewModel.Zoom);
+                    }
+                };
+                ShowImage(viewModel.SelectedImage);
+                ApplyZoom(viewModel.Zoom);
+            }
+        };
+        ImageView.DoubleTapped += (_, _) => (DataContext as MainWindowViewModel)?.OpenImageCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// Loads the image into memory and shows it. Reason for memory: a file kept open would stop the next export from replacing it.
+    /// The previous image is freed.
+    /// </summary>
+    private void ShowImage(ExportedImage? image)
+    {
+        var previous = ImageView.Source as Avalonia.Media.Imaging.Bitmap;
+        Avalonia.Media.Imaging.Bitmap? bitmap = null;
+        var unreadable = false;
+        if (image is not null)
+        {
+            try
+            {
+                using var data = new MemoryStream(File.ReadAllBytes(image.Path));
+                bitmap = new Avalonia.Media.Imaging.Bitmap(data);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
+            {
+                unreadable = true;
+            }
+        }
+
+        ImageView.Source = bitmap;
+        ImageError.IsVisible = unreadable;
+        ImageScroller.Offset = default;
+        previous?.Dispose();
+    }
+
+    /// <summary>Sizes the image: the whole of it, the panel's height with a scroll bar across, or actual size with scroll bars.</summary>
+    private void ApplyZoom(ImageZoom zoom)
+    {
+        ImageScroller.HorizontalScrollBarVisibility = zoom == ImageZoom.Fit ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+        ImageScroller.VerticalScrollBarVisibility = zoom == ImageZoom.Actual ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+        ImageView.Stretch = zoom == ImageZoom.Actual ? Avalonia.Media.Stretch.None : Avalonia.Media.Stretch.Uniform;
     }
 
     /// <summary>The keyboard shortcuts: export and refresh. Cmd on macOS, Ctrl on other systems. The menu items show them.</summary>

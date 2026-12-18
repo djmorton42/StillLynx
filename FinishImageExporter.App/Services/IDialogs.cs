@@ -11,6 +11,6 @@ public interface IDialogs
     /// <summary>Shows the Settings window until the operator closes it. Each change takes effect at once.</summary>
     Task ShowSettingsAsync(ViewModels.SettingsViewModel settings);
 
-    /// <summary>Opens a folder in Explorer or the Finder.</summary>
-    void OpenFolder(string path);
+    /// <summary>Opens a folder in Explorer or the Finder, or a file in its usual app.</summary>
+    void Open(string path);
 }

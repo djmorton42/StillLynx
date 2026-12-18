@@ -102,11 +102,11 @@ File > Settings… The window has no OK or Cancel; a change is saved at once (as
 
 - **Results folder**: the folder with the `.lif` files.
 - **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
-- **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error.
+- **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes `remote-control.log` to its temporary folder.
 - **Output folder**: where the finished images go.
 - **Temporary folder**: where events are copied for FinishLynx. Default: `FinishImageExporter\tmp` in the user's local application data folder.
 - **Temporary folder as FinishLynx sees it**: empty by default, which means the same path. Set it only when the app runs on another computer than the render FinishLynx: the temporary folder must then be a folder that both computers reach (for example a subfolder of the shared event directory), and this is its path on the render computer (`C:\Lynx\FinishImageTmp` when the app sees `Z:\Lynx\FinishImageTmp`).
-- **Image**: crop around the finish (default) or full image; margin in pixels (default 300).
+- **Image**: crop around the finish (default) or full image; margin in pixels (default 300); line colour (`#RRGGBB` or a swatch, default `#FFE000`); dark outline on each side of the line (default on).
 
 The main window shows a warning bar when a folder is not set or missing, with a button that opens the Settings window.
 
@@ -114,9 +114,11 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 
 - One row per `.lif` file in the results folder (not in subfolders), in race number order (`LifFile.InRaceOrder`). `LifFolderScanner` polls every 2 s and reads a file only when it has settled. Reason: the folder can be on a network drive, and FinishLynx writes the file while scoring.
 - Columns: race number, event name, finishers (results with a time), changed (file write time, local clock with seconds), event file (found / not found / more than one), last export (time, or empty).
-- Last export is the write time of `<race>-cam1.jpg` in the output folder. Reason: it survives a restart of the app.
+- Last export is the write time of the first camera's image (`<race>-cam1.jpg`) in the output folder. Reason: it survives a restart of the app.
 - The event file of a race: in the events folder, the `.evn` whose name ends with `(<race>-<round>-<heat>).evn`, with race, round and heat from the `.lif` first line. Compare race numbers with `RaceNumber` rules and round and heat as numbers (`1` = `01`). Reason: the title before the parentheses can change.
-- Selecting a race shows its results below (place, lane, ID, name, time), as on the GcpvLynx FinishLynx Results tab.
+- Selecting a race shows it in the panel below, in two tabs:
+  - **Results**: place, lane, ID, name, time, as on the GcpvLynx FinishLynx Results tab.
+  - **Images**: the race's finished images in the output folder (`<race>-cam<n>.jpg`, every camera, in camera order), with the count on the tab. A chip per camera; Fit, Fit height (default; a finish image is wide, so it scrolls across) and Actual size; Open (also a double click on the image) opens the file in the usual image app. The image is read into memory, so the file stays free for the next export. The camera stays when another race is selected. A new export shows this tab and camera 1; an image whose write time changes is read again.
 - **Export Image** (accent button, also Ctrl+E / Cmd+E and a double click on a row): exports the selected race. Disabled when no race is selected, the race has no event file or more than one, a setting is missing, or an export runs.
 - F5 / File > Refresh reads the folders again.
 

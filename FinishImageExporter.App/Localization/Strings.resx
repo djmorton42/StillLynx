@@ -28,7 +28,16 @@
   <data name="EventFileFound" xml:space="preserve"><value>Found</value></data>
   <data name="EventFileNotFound" xml:space="preserve"><value>Not found</value></data>
   <data name="EventFileSeveral" xml:space="preserve"><value>More than one</value></data>
-  <data name="ResultsHeader" xml:space="preserve"><value>Results</value></data>
+  <data name="ResultsHeader" xml:space="preserve"><value>Race</value></data>
+  <data name="TabResults" xml:space="preserve"><value>Results</value></data>
+  <data name="TabImages" xml:space="preserve"><value>Images</value></data>
+  <data name="ImagesNone" xml:space="preserve"><value>No images yet. Export this race to see them here.</value></data>
+  <data name="ImageUnreadable" xml:space="preserve"><value>The image could not be read. It may still be being written.</value></data>
+  <data name="ZoomFit" xml:space="preserve"><value>Fit</value></data>
+  <data name="ZoomHeight" xml:space="preserve"><value>Fit height</value></data>
+  <data name="ZoomActual" xml:space="preserve"><value>Actual size</value></data>
+  <data name="ImageOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="ImageOpenHelp" xml:space="preserve"><value>Opens the image in the usual image app. Double-clicking the image does the same.</value></data>
   <data name="ResultsNone" xml:space="preserve"><value>Select a race to see its results.</value></data>
   <data name="ColPlace" xml:space="preserve"><value>Place</value></data>
   <data name="ColLane" xml:space="preserve"><value>Lane</value></data>

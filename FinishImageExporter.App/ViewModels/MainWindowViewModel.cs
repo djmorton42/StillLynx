@@ -12,6 +12,19 @@ using FinishImageExporter.Core.Render;
 namespace FinishImageExporter.App.ViewModels;
 
 /// <summary>The main window: the races of the results folder, the results of the selected race, and Export Image.</summary>
+/// <summary>How an image is sized in the Images tab.</summary>
+public enum ImageZoom
+{
+    /// <summary>All of the image in the panel.</summary>
+    Fit,
+
+    /// <summary>The height of the panel, with a scroll bar across. Reason: a finish image is wide.</summary>
+    Height,
+
+    /// <summary>One image pixel to one screen pixel, with scroll bars.</summary>
+    Actual,
+}
+
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
@@ -49,6 +62,61 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     public partial RaceRow? SelectedRace { get; set; }
+
+    /// <summary>The tab under the race list: 0 results, 1 images.</summary>
+    [ObservableProperty]
+    public partial int DetailTab { get; set; }
+
+    /// <summary>The image shown in the Images tab: a camera of the selected race, or null.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenImageCommand))]
+    public partial ExportedImage? SelectedImage { get; set; }
+
+    /// <summary>How the image is sized in the panel.</summary>
+    [ObservableProperty]
+    public partial ImageZoom Zoom { get; set; } = ImageZoom.Height;
+
+    partial void OnSelectedRaceChanged(RaceRow? oldValue, RaceRow? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnSelectedRaceImagesChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnSelectedRaceImagesChanged;
+        }
+
+        ShowCamera(SelectedImage?.Camera);
+    }
+
+    private void OnSelectedRaceImagesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(RaceRow.Images))
+        {
+            ShowCamera(SelectedImage?.Camera);
+        }
+    }
+
+    /// <summary>Shows the image of a camera of the selected race, or its first image. Reason: the camera stays when the race or its images change.</summary>
+    private void ShowCamera(int? camera)
+    {
+        var images = SelectedRace?.Images ?? [];
+        SelectedImage = images.FirstOrDefault(image => image.Camera == camera) ?? images.FirstOrDefault();
+    }
+
+    private bool CanOpenImage() => SelectedImage is not null;
+
+    /// <summary>Opens the shown image in the usual image app.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenImage))]
+    private void OpenImage()
+    {
+        if (SelectedImage is { } image && File.Exists(image.Path))
+        {
+            _dialogs.Open(image.Path);
+        }
+    }
 
     /// <summary>Why the race list is empty or cannot be read, or null.</summary>
     [ObservableProperty]
@@ -105,7 +173,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Directory.Exists(Preferences.OutputFolder))
         {
-            _dialogs.OpenFolder(Preferences.OutputFolder);
+            _dialogs.Open(Preferences.OutputFolder);
         }
     }
 
@@ -153,7 +221,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     // The events folder is on a network drive that is gone for a moment. The next scan tries again.
                 }
 
-                return races.Select(race => (Race: race, Event: EventFiles.Find(events, race), LastExport: LastExportOf(outputFolder, race))).ToList();
+                var images = ImagesIn(outputFolder);
+                return races.Select(race => (Race: race, Event: EventFiles.Find(events, race),
+                    Images: images.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[])).ToList();
             });
             SyncRaces(rows);
         }
@@ -189,6 +259,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             WriteLog = Preferences.WriteLog,
             Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
         };
+        var exported = false;
+
         // A progress report that comes after the result is ignored. Reason: reports are posted, and a late one must not replace the result.
         var finished = false;
         var gate = new Lock();
@@ -215,6 +287,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             var result = await Task.Run(() => _newExport(Preferences).RunAsync(row.LifPath, eventFile, raceNumber, settings, progress));
             Finish(() => ShowDone(raceNumber, row.Race, result));
+            exported = true;
         }
         catch (ExportException e)
         {
@@ -230,6 +303,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         await RefreshAsync();
+        if (exported && SelectedRace == row)
+        {
+            // Show the new images.
+            ShowCamera(1);
+            DetailTab = 1;
+        }
     }
 
     /// <summary>Deletes the temporary export folders of earlier runs. FinishLynx can have the last one open: it is left for next time.</summary>
@@ -313,26 +392,47 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>True if the results folder cannot be read. Other missing folders still show the races.</summary>
     private bool FolderWarningBlocksScan() => Preferences.ResultsFolder.Length == 0 || !Directory.Exists(Preferences.ResultsFolder);
 
-    /// <summary>The time of the last export of a race: the write time of its first camera image in the output folder.</summary>
-    private static DateTime? LastExportOf(string outputFolder, LifRace race)
+    /// <summary>The finished images in the output folder (<c>&lt;race&gt;-cam&lt;n&gt;.jpg</c>), by race file name part, in camera order.</summary>
+    private static Dictionary<string, IReadOnlyList<ExportedImage>> ImagesIn(string outputFolder)
     {
-        if (outputFolder.Length == 0 || race.RaceNumber.Length == 0)
+        var images = new Dictionary<string, List<ExportedImage>>(StringComparer.OrdinalIgnoreCase);
+        try
         {
-            return null;
+            if (outputFolder.Length > 0 && Directory.Exists(outputFolder))
+            {
+                foreach (var file in new DirectoryInfo(outputFolder).EnumerateFiles("*-cam*.jpg"))
+                {
+                    var name = Path.GetFileNameWithoutExtension(file.Name);
+                    var at = name.LastIndexOf("-cam", StringComparison.OrdinalIgnoreCase);
+                    if (at > 0 && int.TryParse(name[(at + 4)..], NumberStyles.None, CultureInfo.InvariantCulture, out var camera))
+                    {
+                        var race = name[..at];
+                        if (!images.TryGetValue(race, out var list))
+                        {
+                            images[race] = list = [];
+                        }
+
+                        list.Add(new ExportedImage(camera, file.FullName, file.LastWriteTime));
+                    }
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The output folder is on a network drive that is gone for a moment. The next scan tries again.
         }
 
-        var file = new FileInfo(Path.Combine(outputFolder, $"{TemporaryFolders.SafeName(race.RaceNumber)}-cam1.jpg"));
-        return file.Exists ? file.LastWriteTime : null;
+        return images.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<ExportedImage>)[.. pair.Value.OrderBy(image => image.Camera)], StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Makes the race list the same as <paramref name="races"/>, in its order. A row that stays keeps its object, so the selection stays.</summary>
-    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, DateTime? LastExport)> races)
+    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, IReadOnlyList<ExportedImage> Images)> races)
     {
         var existing = Races.ToDictionary(row => row.LifPath, StringComparer.Ordinal);
         var folder = Preferences.ResultsFolder;
         for (var i = 0; i < races.Count; i++)
         {
-            var (race, eventFile, lastExport) = races[i];
+            var (race, eventFile, images) = races[i];
             var path = Path.Combine(folder, race.FileName);
             if (!existing.TryGetValue(path, out var row))
             {
@@ -345,7 +445,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Races.Move(index, i);
             }
 
-            row.Update(race, eventFile, lastExport);
+            row.Update(race, eventFile, images);
         }
 
         while (Races.Count > races.Count)

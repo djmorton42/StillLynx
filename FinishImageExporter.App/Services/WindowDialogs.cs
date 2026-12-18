@@ -25,7 +25,7 @@ public sealed class WindowDialogs(Window mainWindow) : IDialogs
         return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
     }
 
-    public void OpenFolder(string path)
+    public void Open(string path)
     {
         try
         {

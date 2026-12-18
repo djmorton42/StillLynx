@@ -78,6 +78,62 @@ public class MainWindowViewModelTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Folder("out"), "38D-cam1.jpg")));
         Assert.NotNull(viewModel.Races[1].LastExport);
         Assert.Same(viewModel.Races[1], viewModel.SelectedRace);
+
+        // The new image is shown.
+        Assert.Equal(1, viewModel.DetailTab);
+        Assert.Equal(Path.Combine(Folder("out"), "38D-cam1.jpg"), viewModel.SelectedImage?.Path);
+        viewModel.OpenImageCommand.Execute(null);
+        Assert.Equal([viewModel.SelectedImage!.Path], _dialogs.Opened);
+    }
+
+    [Fact]
+    public async Task Each_race_lists_its_images_in_camera_order_and_the_camera_stays_when_the_race_changes()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n");
+        WriteRace("38C-1-01.lif", "38C,1,1,Semi\r\n");
+        WriteRace("40A-1-01.lif", "40A,1,1,Semi\r\n");
+        foreach (var name in new[] { "38D-cam2.jpg", "38D-cam1.jpg", "38D-cam10.jpg", "38C-cam1.jpg", "38C-cam2.jpg", "38D-notes.jpg", "38D-camX.jpg" })
+        {
+            File.WriteAllText(Path.Combine(Folder("out"), name), "jpeg");
+        }
+
+        var viewModel = NewViewModel();
+        await viewModel.RefreshAsync();
+
+        Assert.Equal([1, 2, 10], viewModel.Races.Single(row => row.RaceNumber == "38D").Images.Select(image => image.Camera));
+        Assert.Empty(viewModel.Races.Single(row => row.RaceNumber == "40A").Images);
+
+        viewModel.SelectedRace = viewModel.Races.Single(row => row.RaceNumber == "38D");
+        Assert.Equal(1, viewModel.SelectedImage?.Camera);
+        viewModel.SelectedImage = viewModel.SelectedRace.Images[1];
+
+        viewModel.SelectedRace = viewModel.Races.Single(row => row.RaceNumber == "38C");
+        Assert.Equal((2, "38C-cam2.jpg"), (viewModel.SelectedImage?.Camera, Path.GetFileName(viewModel.SelectedImage?.Path)));
+
+        viewModel.SelectedRace = viewModel.Races.Single(row => row.RaceNumber == "40A");
+        Assert.Null(viewModel.SelectedImage);
+        Assert.False(viewModel.OpenImageCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_new_image_of_the_selected_race_replaces_the_shown_one()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n");
+        var image = Path.Combine(Folder("out"), "38D-cam1.jpg");
+        File.WriteAllText(image, "jpeg");
+        File.SetLastWriteTime(image, DateTime.Now.AddMinutes(-5));
+        var viewModel = NewViewModel();
+        await viewModel.RefreshAsync();
+        viewModel.SelectedRace = viewModel.Races.Single();
+        var shown = viewModel.SelectedImage;
+
+        await viewModel.RefreshAsync();
+        Assert.Same(shown, viewModel.SelectedImage);
+
+        File.SetLastWriteTime(image, DateTime.Now);
+        await viewModel.RefreshAsync();
+        Assert.NotSame(shown, viewModel.SelectedImage);
+        Assert.Equal(image, viewModel.SelectedImage?.Path);
     }
 
     [Fact]

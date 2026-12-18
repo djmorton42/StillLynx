@@ -13,5 +13,5 @@ internal sealed class FakeDialogs : IDialogs
 
     public Task ShowSettingsAsync(SettingsViewModel settings) => Task.CompletedTask;
 
-    public void OpenFolder(string path) => Opened.Add(path);
+    public void Open(string path) => Opened.Add(path);
 }

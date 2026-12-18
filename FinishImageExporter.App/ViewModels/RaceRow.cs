@@ -18,9 +18,15 @@ public sealed partial class RaceRow(Localizer localizer, string lifPath) : Obser
     [NotifyPropertyChangedFor(nameof(EventFileText), nameof(HasEventFile))]
     public partial EventFileMatch EventFile { get; private set; } = new(EventFileStatus.NotFound, null);
 
+    /// <summary>The finished images of the race in the output folder, by camera.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LastExportText))]
-    public partial DateTime? LastExport { get; private set; }
+    [NotifyPropertyChangedFor(nameof(LastExport), nameof(LastExportText), nameof(ImageCount))]
+    public partial IReadOnlyList<ExportedImage> Images { get; private set; } = [];
+
+    /// <summary>The time of the last export: the write time of the first camera's image.</summary>
+    public DateTime? LastExport => Images.Count > 0 ? Images[0].WriteTime : null;
+
+    public int ImageCount => Images.Count;
 
     public string RaceNumber => Race.RaceNumber.Length > 0 ? Race.RaceNumber : Path.GetFileName(LifPath);
 
@@ -43,11 +49,15 @@ public sealed partial class RaceRow(Localizer localizer, string lifPath) : Obser
 
     public IReadOnlyList<ResultRow> Results => [.. Race.Results.Select(result => new ResultRow(result))];
 
-    public void Update(LifRace race, EventFileMatch eventFile, DateTime? lastExport)
+    public void Update(LifRace race, EventFileMatch eventFile, IReadOnlyList<ExportedImage> images)
     {
         Race = race;
         EventFile = eventFile;
-        LastExport = lastExport;
+        // A new list only when an image changed. Reason: the viewer loads the image again on a change.
+        if (!images.SequenceEqual(Images))
+        {
+            Images = images;
+        }
     }
 
     /// <summary>Tells the view to read the texts again in the new language.</summary>
@@ -58,6 +68,10 @@ public sealed partial class RaceRow(Localizer localizer, string lifPath) : Obser
         OnPropertyChanged(nameof(LastExportText));
     }
 }
+
+/// <summary>A finished image in the output folder: <c>&lt;race&gt;-cam&lt;Camera&gt;.jpg</c>.</summary>
+/// <param name="WriteTime">The local write time. A new export gives a new time, so the viewer loads the file again.</param>
+public sealed record ExportedImage(int Camera, string Path, DateTime WriteTime);
 
 /// <summary>A result of the selected race.</summary>
 public sealed record ResultRow(LifResult Result)
