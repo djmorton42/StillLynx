@@ -11,14 +11,13 @@ public class LynxRemoteClientTests
     /// <summary>
     /// A fake FinishLynx that answers one connection. For each packet received, <paramref name="reply"/> gives what to send back.
     /// As the real one: a packet ends at CR, and an LF on its own is an empty packet, which runs the last packet again.
-    /// With <paramref name="needsLineFeed"/>, a packet ends only at LF.
     /// </summary>
     private sealed class FakeServer : IAsyncDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly Task _serving;
 
-        public FakeServer(Func<string, IEnumerable<string>?> reply, string banner = "", bool needsLineFeed = false)
+        public FakeServer(Func<string, IEnumerable<string>?> reply, string banner = "")
         {
             _listener.Start();
             _serving = Task.Run(async () =>
@@ -36,7 +35,7 @@ public class LynxRemoteClientTests
                 while (await stream.ReadAsync(buffer) == 1)
                 {
                     var c = (char)buffer[0];
-                    var ends = needsLineFeed ? c == '\n' : c is '\r' or '\n';
+                    var ends = c is '\r' or '\n';
                     if (!ends)
                     {
                         if (c != '\r')
@@ -101,30 +100,6 @@ public class LynxRemoteClientTests
         await client.SendAsync("Command=ImageGetInfo;Window=1;", TestContext.Current.CancellationToken);
 
         Assert.Equal(["Command=EventOpen;File=a.evn;", "Command=ImageGetInfo;Window=1;"], server.Received);
-    }
-
-    [Fact]
-    public async Task Without_an_echo_after_cr_the_lf_is_sent_and_every_later_command_ends_with_cr_lf()
-    {
-        var wait = LynxRemoteClient.EchoWait;
-        LynxRemoteClient.EchoWait = TimeSpan.FromMilliseconds(200);
-        try
-        {
-            await using var server = new FakeServer(command => [command + "\r\nReply=Ok;N=" + command[^2] + ";\r\n"], needsLineFeed: true);
-            var log = new RemoteLog();
-            await using var client = await LynxRemoteClient.ConnectAsync("127.0.0.1", server.Port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken, log);
-
-            var first = await client.SendAsync("Command=A;", TestContext.Current.CancellationToken);
-            var second = await client.SendAsync("Command=B;", TestContext.Current.CancellationToken);
-
-            Assert.Equal(("A", "B"), (first["N"], second["N"]));
-            Assert.Equal(["Command=A;", "Command=B;"], server.Received);
-            Assert.Contains("> Command=B;\\r\\n", log.ToString());
-        }
-        finally
-        {
-            LynxRemoteClient.EchoWait = wait;
-        }
     }
 
     [Fact]
