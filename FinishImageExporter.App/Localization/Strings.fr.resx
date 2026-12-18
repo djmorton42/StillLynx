@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by etc/strings.py. Edit the table there, not this file. -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Exportateur d'images d'arrivée</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_Fichier</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>_Exporter l'image</value></data>
+  <data name="MenuRefresh" xml:space="preserve"><value>_Actualiser</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>_Paramètres…</value></data>
+  <data name="MenuExit" xml:space="preserve"><value>_Quitter</value></data>
+  <data name="MenuLanguage" xml:space="preserve"><value>_Langue</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageFrench" xml:space="preserve"><value>Français</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>_Aide</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>À _propos</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Exporter l'image</value></data>
+  <data name="RacesHeader" xml:space="preserve"><value>Courses</value></data>
+  <data name="RacesEmpty" xml:space="preserve"><value>Aucun fichier de résultats (.lif) dans le dossier des résultats.</value></data>
+  <data name="ColRace" xml:space="preserve"><value>Course</value></data>
+  <data name="ColEvent" xml:space="preserve"><value>Épreuve</value></data>
+  <data name="ColFinishers" xml:space="preserve"><value>Arrivées</value></data>
+  <data name="ColChanged" xml:space="preserve"><value>Modifié</value></data>
+  <data name="ColEventFile" xml:space="preserve"><value>Fichier d'épreuve</value></data>
+  <data name="ColLastExport" xml:space="preserve"><value>Dernière exportation</value></data>
+  <data name="EventFileFound" xml:space="preserve"><value>Trouvé</value></data>
+  <data name="EventFileNotFound" xml:space="preserve"><value>Introuvable</value></data>
+  <data name="EventFileSeveral" xml:space="preserve"><value>Plus d'un</value></data>
+  <data name="ResultsHeader" xml:space="preserve"><value>Résultats</value></data>
+  <data name="ResultsNone" xml:space="preserve"><value>Sélectionnez une course pour voir ses résultats.</value></data>
+  <data name="ColPlace" xml:space="preserve"><value>Rang</value></data>
+  <data name="ColLane" xml:space="preserve"><value>Couloir</value></data>
+  <data name="ColId" xml:space="preserve"><value>ID</value></data>
+  <data name="ColName" xml:space="preserve"><value>Nom</value></data>
+  <data name="ColTime" xml:space="preserve"><value>Temps</value></data>
+  <data name="WarningOpenSettings" xml:space="preserve"><value>Paramètres…</value></data>
+  <data name="ResultsFolderNotSet" xml:space="preserve"><value>Le dossier des résultats n'est pas défini.</value></data>
+  <data name="ResultsFolderMissing" xml:space="preserve"><value>Le dossier des résultats {0} n'existe pas.</value></data>
+  <data name="EventsFolderNotSet" xml:space="preserve"><value>Le dossier des épreuves n'est pas défini.</value></data>
+  <data name="EventsFolderMissing" xml:space="preserve"><value>Le dossier des épreuves {0} n'existe pas.</value></data>
+  <data name="OutputFolderNotSet" xml:space="preserve"><value>Le dossier de sortie n'est pas défini.</value></data>
+  <data name="OutputFolderMissing" xml:space="preserve"><value>Le dossier de sortie {0} n'existe pas.</value></data>
+  <data name="ProgressCopying" xml:space="preserve"><value>Copie de {0}…</value></data>
+  <data name="ProgressConnecting" xml:space="preserve"><value>Connexion à FinishLynx…</value></data>
+  <data name="ProgressOpening" xml:space="preserve"><value>Ouverture de l'épreuve dans FinishLynx…</value></data>
+  <data name="ProgressFindingCameras" xml:space="preserve"><value>Recherche des caméras…</value></data>
+  <data name="ProgressCamera" xml:space="preserve"><value>Caméra {0} sur {1}…</value></data>
+  <data name="ProgressCleaningUp" xml:space="preserve"><value>Nettoyage…</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Course {0} exportée dans {1}.</value></data>
+  <data name="ExportOpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
+  <data name="NoteNotInImage" xml:space="preserve"><value>La caméra {0} ne montre pas {1}.</value></data>
+  <data name="NoteApproximate" xml:space="preserve"><value>Sur la caméra {0}, la ligne de {1} est approximative (trou de capture, ligne pointillée).</value></data>
+  <data name="NoteNoFinishers" xml:space="preserve"><value>La course n'a aucun temps, donc les images n'ont aucune ligne.</value></data>
+  <data name="ErrorTemporaryFolder" xml:space="preserve"><value>Impossible de créer le dossier temporaire.</value></data>
+  <data name="ErrorCopy" xml:space="preserve"><value>Impossible de copier les fichiers de la course.</value></data>
+  <data name="ErrorReadResults" xml:space="preserve"><value>Impossible de lire les résultats copiés.</value></data>
+  <data name="ErrorConnect" xml:space="preserve"><value>Impossible de se connecter à FinishLynx à {0}.</value></data>
+  <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx n'a pas ouvert l'épreuve.</value></data>
+  <data name="ErrorNoImage" xml:space="preserve"><value>L'épreuve n'a aucune image.</value></data>
+  <data name="ErrorCamera" xml:space="preserve"><value>FinishLynx n'a pas répondu pour la caméra {0}.</value></data>
+  <data name="ErrorExportImage" xml:space="preserve"><value>FinishLynx n'a pas exporté la caméra {0}.</value></data>
+  <data name="ErrorWriteImage" xml:space="preserve"><value>Impossible d'écrire l'image de la caméra {0}.</value></data>
+  <data name="ErrorUnexpected" xml:space="preserve"><value>L'exportation s'est arrêtée.</value></data>
+  <data name="ErrorCopyKept" xml:space="preserve"><value>La copie est conservée dans {0}.</value></data>
+  <data name="ImageCamera" xml:space="preserve"><value>Caméra {0}</value></data>
+  <data name="ImageExported" xml:space="preserve"><value>Exportée le {0}</value></data>
+  <data name="ImageNoPlace" xml:space="preserve"><value>Sans temps</value></data>
+  <data name="ImageNotInImage" xml:space="preserve"><value>{0} hors de l'image</value></data>
+  <data name="ImageApproximate" xml:space="preserve"><value>{0} approximatif (pointillé)</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="SettingsClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="SettingsFolders" xml:space="preserve"><value>Dossiers</value></data>
+  <data name="SettingsResultsFolder" xml:space="preserve"><value>Dossier des _résultats</value></data>
+  <data name="SettingsResultsFolderHelp" xml:space="preserve"><value>Le dossier des fichiers de résultats FinishLynx (.lif).</value></data>
+  <data name="SettingsEventsFolder" xml:space="preserve"><value>Dossier des _épreuves</value></data>
+  <data name="SettingsEventsFolderHelp" xml:space="preserve"><value>Le dossier des fichiers d'épreuve (.evn) et de leurs images (.i01, .i02, …). Souvent le même que le dossier des résultats.</value></data>
+  <data name="SettingsOutputFolder" xml:space="preserve"><value>Dossier de _sortie</value></data>
+  <data name="SettingsOutputFolderHelp" xml:space="preserve"><value>L'endroit où vont les images terminées.</value></data>
+  <data name="Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="SettingsLynx" xml:space="preserve"><value>Contrôle à distance de FinishLynx</value></data>
+  <data name="SettingsLynxHelp" xml:space="preserve"><value>Un deuxième FinishLynx qui crée les images, pas celui qui sert au pointage. Activez son contrôle à distance (TCP) sur ce port.</value></data>
+  <data name="SettingsHost" xml:space="preserve"><value>_Hôte</value></data>
+  <data name="SettingsPort" xml:space="preserve"><value>_Port</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>
+  <data name="TestRunning" xml:space="preserve"><value>Connexion…</value></data>
+  <data name="TestOk" xml:space="preserve"><value>Connecté. FinishLynx a répondu {0}</value></data>
+  <data name="TestError" xml:space="preserve"><value>Connecté, mais FinishLynx a répondu {0}. Une épreuve est-elle ouverte?</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Connexion impossible. {0}</value></data>
+  <data name="PortInvalid" xml:space="preserve"><value>Le port est un nombre de 1 à 65535.</value></data>
+  <data name="SettingsTemporary" xml:space="preserve"><value>Dossier temporaire</value></data>
+  <data name="SettingsTemporaryFolder" xml:space="preserve"><value>_Dossier temporaire</value></data>
+  <data name="SettingsTemporaryHelp" xml:space="preserve"><value>L'endroit où les courses sont copiées pour FinishLynx. Laissez vide pour le dossier par défaut ({0}).</value></data>
+  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Dossier temporaire _vu par FinishLynx</value></data>
+  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Laissez vide si cette application tourne sur l'ordinateur FinishLynx. Sinon, le dossier temporaire doit être un dossier que les deux ordinateurs atteignent, et ceci est son chemin sur l'ordinateur FinishLynx.</value></data>
+  <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
+  <data name="SettingsCrop" xml:space="preserve"><value>_Rogner autour de l'arrivée</value></data>
+  <data name="SettingsFull" xml:space="preserve"><value>Image _complète</value></data>
+  <data name="SettingsMargin" xml:space="preserve"><value>_Marge (pixels)</value></data>
+  <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels conservés de chaque côté de la première et de la dernière ligne d'arrivée.</value></data>
+  <data name="MarginInvalid" xml:space="preserve"><value>La marge est un nombre de 0 à 10000.</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>À propos de l'Exportateur d'images d'arrivée</value></data>
+  <data name="AboutVersion" xml:space="preserve"><value>Version</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Crée des images d'arrivée des courses FinishLynx, avec une ligne au temps d'arrivée de chaque patineur.</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+</root>

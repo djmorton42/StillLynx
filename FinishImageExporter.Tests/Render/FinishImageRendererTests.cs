@@ -1,0 +1,101 @@
+using FinishImageExporter.Core.Render;
+using SkiaSharp;
+
+namespace FinishImageExporter.Tests.Render;
+
+public class FinishImageRendererTests
+{
+    /// <summary>A dark grey image, like ice in shadow, so the yellow line stands out when read back.</summary>
+    private static SKBitmap Image(int width = 2000, int height = 200)
+    {
+        var bitmap = new SKBitmap(width, height);
+        bitmap.Erase(new SKColor(0x50, 0x50, 0x50));
+        return bitmap;
+    }
+
+    private static bool IsYellow(SKColor c) => c.Red > 200 && c.Green > 180 && c.Blue < 110;
+
+    [Fact]
+    public void Each_line_is_at_its_column_of_the_source_image()
+    {
+        using var image = Image();
+        FinishMark[] marks = [new(1000, "L4  2:47.652", false), new(1250, "L1  2:47.900", false)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, ["38D  M 1000 Semi", "Camera 1"], [], new RenderOptions(true, 100));
+
+        using var result = SKBitmap.Decode(jpeg);
+        Assert.Equal((layout.Width, layout.Height), (result.Width, result.Height));
+        var y = layout.ImageTop + 150; // Below the labels.
+        foreach (var mark in marks)
+        {
+            var x = layout.ImageLeft + mark.X - layout.CropLeft;
+            Assert.True(IsYellow(result.GetPixel(x, y)), $"column {x}: {result.GetPixel(x, y)}");
+            Assert.False(IsYellow(result.GetPixel(x - 6, y)));
+            Assert.False(IsYellow(result.GetPixel(x + 6, y)));
+        }
+    }
+
+    [Fact]
+    public void An_approximate_line_is_dashed()
+    {
+        using var image = Image();
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, [new(1000, "L4", true)], [], [], new RenderOptions(true, 100));
+
+        using var result = SKBitmap.Decode(jpeg);
+        var x = layout.ImageLeft + 1000 - layout.CropLeft;
+        var column = Enumerable.Range(layout.ImageTop + 60, 100).Select(y => IsYellow(result.GetPixel(x, y))).ToList();
+        Assert.Contains(true, column);
+        Assert.Contains(false, column);
+    }
+
+    [Theory]
+    [InlineData(new[] { 1000, 1250 }, 300, 700, 1550)]
+    [InlineData(new[] { 100 }, 300, 0, 400)]
+    [InlineData(new[] { 1900 }, 300, 1600, 1999)]
+    [InlineData(new int[0], 300, 0, 1999)]
+    public void The_crop_is_the_marks_and_the_margin_within_the_image(int[] columns, int margin, int left, int right) =>
+        Assert.Equal((left, right), FinishImageRenderer.CropRange(2000, columns, new RenderOptions(true, margin)));
+
+    [Fact]
+    public void The_full_image_setting_keeps_every_column() =>
+        Assert.Equal((0, 1999), FinishImageRenderer.CropRange(2000, [1000], new RenderOptions(false, 300)));
+
+    [Fact]
+    public void The_result_has_the_cropped_width_and_room_for_the_header_and_the_footer()
+    {
+        using var image = Image(2000, 200);
+
+        var (_, withNotes) = FinishImageRenderer.Render(image, [new(1000, "L4", false)], ["Race", "Camera"], ["DNF  L5"], new RenderOptions(true, 300));
+        var (_, without) = FinishImageRenderer.Render(image, [new(1000, "L4", false)], ["Race", "Camera"], [], new RenderOptions(true, 300));
+
+        Assert.Equal(601, withNotes.CropWidth);
+        Assert.Equal(601, withNotes.Width);
+        Assert.True(withNotes.ImageTop > 0);
+        Assert.True(withNotes.Height > without.Height);
+        Assert.Equal(without.ImageTop + 200, without.Height);
+    }
+
+    [Fact]
+    public void Labels_that_would_overlap_go_on_another_row()
+    {
+        var boxes = FinishImageRenderer.PlaceLabels([(100, 90), (104, 90), (108, 90), (400, 90)], left: 0, right: 1000, top: 10, rowHeight: 20);
+
+        Assert.Equal([10, 33, 56, 10], boxes.Select(box => box.Top));
+        for (var i = 0; i < boxes.Count; i++)
+        {
+            for (var j = i + 1; j < boxes.Count; j++)
+            {
+                Assert.False(SKRectI.Intersect(boxes[i], boxes[j]) is { IsEmpty: false }, $"{i} and {j} overlap");
+            }
+        }
+    }
+
+    [Fact]
+    public void A_label_near_the_right_edge_goes_left_of_its_line()
+    {
+        var box = Assert.Single(FinishImageRenderer.PlaceLabels([(990, 90)], left: 0, right: 1000, top: 0, rowHeight: 20));
+
+        Assert.True(box.Right <= 990);
+    }
+}

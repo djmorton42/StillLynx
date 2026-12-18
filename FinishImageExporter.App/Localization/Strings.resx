@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by etc/strings.py. Edit the table there, not this file. -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Finish Image Exporter</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>_File</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>_Export Image</value></data>
+  <data name="MenuRefresh" xml:space="preserve"><value>_Refresh</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>_Settings…</value></data>
+  <data name="MenuExit" xml:space="preserve"><value>E_xit</value></data>
+  <data name="MenuLanguage" xml:space="preserve"><value>_Language</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageFrench" xml:space="preserve"><value>Français</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>_Help</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>_About</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Export Image</value></data>
+  <data name="RacesHeader" xml:space="preserve"><value>Races</value></data>
+  <data name="RacesEmpty" xml:space="preserve"><value>No result files (.lif) in the results folder.</value></data>
+  <data name="ColRace" xml:space="preserve"><value>Race</value></data>
+  <data name="ColEvent" xml:space="preserve"><value>Event</value></data>
+  <data name="ColFinishers" xml:space="preserve"><value>Finishers</value></data>
+  <data name="ColChanged" xml:space="preserve"><value>Changed</value></data>
+  <data name="ColEventFile" xml:space="preserve"><value>Event file</value></data>
+  <data name="ColLastExport" xml:space="preserve"><value>Last export</value></data>
+  <data name="EventFileFound" xml:space="preserve"><value>Found</value></data>
+  <data name="EventFileNotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="EventFileSeveral" xml:space="preserve"><value>More than one</value></data>
+  <data name="ResultsHeader" xml:space="preserve"><value>Results</value></data>
+  <data name="ResultsNone" xml:space="preserve"><value>Select a race to see its results.</value></data>
+  <data name="ColPlace" xml:space="preserve"><value>Place</value></data>
+  <data name="ColLane" xml:space="preserve"><value>Lane</value></data>
+  <data name="ColId" xml:space="preserve"><value>ID</value></data>
+  <data name="ColName" xml:space="preserve"><value>Name</value></data>
+  <data name="ColTime" xml:space="preserve"><value>Time</value></data>
+  <data name="WarningOpenSettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="ResultsFolderNotSet" xml:space="preserve"><value>The results folder is not set.</value></data>
+  <data name="ResultsFolderMissing" xml:space="preserve"><value>The results folder {0} does not exist.</value></data>
+  <data name="EventsFolderNotSet" xml:space="preserve"><value>The events folder is not set.</value></data>
+  <data name="EventsFolderMissing" xml:space="preserve"><value>The events folder {0} does not exist.</value></data>
+  <data name="OutputFolderNotSet" xml:space="preserve"><value>The output folder is not set.</value></data>
+  <data name="OutputFolderMissing" xml:space="preserve"><value>The output folder {0} does not exist.</value></data>
+  <data name="ProgressCopying" xml:space="preserve"><value>Copying {0}…</value></data>
+  <data name="ProgressConnecting" xml:space="preserve"><value>Connecting to FinishLynx…</value></data>
+  <data name="ProgressOpening" xml:space="preserve"><value>Opening the event in FinishLynx…</value></data>
+  <data name="ProgressFindingCameras" xml:space="preserve"><value>Finding the cameras…</value></data>
+  <data name="ProgressCamera" xml:space="preserve"><value>Camera {0} of {1}…</value></data>
+  <data name="ProgressCleaningUp" xml:space="preserve"><value>Cleaning up…</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Race {0} exported to {1}.</value></data>
+  <data name="ExportOpenFolder" xml:space="preserve"><value>Open Folder</value></data>
+  <data name="NoteNotInImage" xml:space="preserve"><value>Camera {0} does not show {1}.</value></data>
+  <data name="NoteApproximate" xml:space="preserve"><value>On camera {0}, the line of {1} is approximate (capture gap, dashed line).</value></data>
+  <data name="NoteNoFinishers" xml:space="preserve"><value>The race has no times, so the images have no lines.</value></data>
+  <data name="ErrorTemporaryFolder" xml:space="preserve"><value>Could not make the temporary folder.</value></data>
+  <data name="ErrorCopy" xml:space="preserve"><value>Could not copy the race files.</value></data>
+  <data name="ErrorReadResults" xml:space="preserve"><value>Could not read the copied results.</value></data>
+  <data name="ErrorConnect" xml:space="preserve"><value>Could not connect to FinishLynx at {0}.</value></data>
+  <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx did not open the event.</value></data>
+  <data name="ErrorNoImage" xml:space="preserve"><value>The event has no image.</value></data>
+  <data name="ErrorCamera" xml:space="preserve"><value>FinishLynx did not answer for camera {0}.</value></data>
+  <data name="ErrorExportImage" xml:space="preserve"><value>FinishLynx did not export camera {0}.</value></data>
+  <data name="ErrorWriteImage" xml:space="preserve"><value>Could not write the image of camera {0}.</value></data>
+  <data name="ErrorUnexpected" xml:space="preserve"><value>The export stopped.</value></data>
+  <data name="ErrorCopyKept" xml:space="preserve"><value>The copy is kept in {0}.</value></data>
+  <data name="ImageCamera" xml:space="preserve"><value>Camera {0}</value></data>
+  <data name="ImageExported" xml:space="preserve"><value>Exported {0}</value></data>
+  <data name="ImageNoPlace" xml:space="preserve"><value>No time</value></data>
+  <data name="ImageNotInImage" xml:space="preserve"><value>{0} not in the image</value></data>
+  <data name="ImageApproximate" xml:space="preserve"><value>{0} approximate (dashed)</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsClose" xml:space="preserve"><value>Close</value></data>
+  <data name="SettingsFolders" xml:space="preserve"><value>Folders</value></data>
+  <data name="SettingsResultsFolder" xml:space="preserve"><value>_Results folder</value></data>
+  <data name="SettingsResultsFolderHelp" xml:space="preserve"><value>The folder with the FinishLynx result files (.lif).</value></data>
+  <data name="SettingsEventsFolder" xml:space="preserve"><value>_Events folder</value></data>
+  <data name="SettingsEventsFolderHelp" xml:space="preserve"><value>The folder with the event files (.evn) and their images (.i01, .i02, …). Often the same as the results folder.</value></data>
+  <data name="SettingsOutputFolder" xml:space="preserve"><value>_Output folder</value></data>
+  <data name="SettingsOutputFolderHelp" xml:space="preserve"><value>Where the finished images go.</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="SettingsLynx" xml:space="preserve"><value>FinishLynx remote control</value></data>
+  <data name="SettingsLynxHelp" xml:space="preserve"><value>A second FinishLynx that makes the images, not the one used for scoring. Turn on its remote control (TCP) on this port.</value></data>
+  <data name="SettingsHost" xml:space="preserve"><value>_Host</value></data>
+  <data name="SettingsPort" xml:space="preserve"><value>_Port</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
+  <data name="TestRunning" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="TestOk" xml:space="preserve"><value>Connected. FinishLynx replied {0}</value></data>
+  <data name="TestError" xml:space="preserve"><value>Connected, but FinishLynx replied {0}. Is an event open?</value></data>
+  <data name="TestFailed" xml:space="preserve"><value>Could not connect. {0}</value></data>
+  <data name="PortInvalid" xml:space="preserve"><value>The port is a number from 1 to 65535.</value></data>
+  <data name="SettingsTemporary" xml:space="preserve"><value>Temporary folder</value></data>
+  <data name="SettingsTemporaryFolder" xml:space="preserve"><value>Temporary _folder</value></data>
+  <data name="SettingsTemporaryHelp" xml:space="preserve"><value>Where races are copied for FinishLynx. Leave empty for the default folder ({0}).</value></data>
+  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Temporary folder as FinishLynx _sees it</value></data>
+  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Leave empty when this app runs on the FinishLynx computer. Otherwise the temporary folder must be a folder both computers reach, and this is its path on the FinishLynx computer, for example C:\Lynx\FinishImageTmp.</value></data>
+  <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
+  <data name="SettingsCrop" xml:space="preserve"><value>_Crop around the finish</value></data>
+  <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>
+  <data name="SettingsMargin" xml:space="preserve"><value>_Margin (pixels)</value></data>
+  <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels kept on each side of the first and last finish lines.</value></data>
+  <data name="MarginInvalid" xml:space="preserve"><value>The margin is a number from 0 to 10000.</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>About Finish Image Exporter</value></data>
+  <data name="AboutVersion" xml:space="preserve"><value>Version</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Makes finish images of FinishLynx races, with a line at each skater's finish time.</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+</root>

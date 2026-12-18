@@ -1,0 +1,177 @@
+# Architecture
+
+FinishImageExporter makes a finish image of a FinishLynx race with its own overlays: a vertical line at each skater's finish time, labelled with the lane and the time. It reads the race's `.lif` results, has a second FinishLynx open a copy of the event through the FinishLynx remote-control protocol, exports the image, and draws the lines.
+
+Status: built (version 0.1.0) and tested against a fake FinishLynx. The checks on equipment ("Checks before building") are not done yet: the points that depend on them are listed in "Assumptions until the checks are done".
+
+## Background
+
+- The FinishLynx remote-control protocol is in `FinishLynx-Remote-Control.pdf` next to this repository (in `~/source/speedskating`).
+- The app talks to a second FinishLynx, the "render FinishLynx": licensed, not used for scoring, with remote control on (host and port). Not the FinishLynx that the operator scores in.
+- By default the app runs on the same computer as the render FinishLynx. It can run on another computer (see Temporary folder).
+- The event directory (`Lynx.evt`, `Lynx.ppl`, `.evn`, `.iNN`) and the results (`.lif`) are a local folder on the render computer. The scoring computer reaches it with a mapped network drive. The two folders can be the same.
+- The export is manual: the operator clicks Export Image only after the race is scored. Which event each FinishLynx has open is coordinated by the operators, as it is today. Reason: only the operator knows when a race is no longer being scored.
+- This is a separate app, not part of GcpvLynx. Reason: GcpvLynx moves data between GCPV and FinishLynx; images are not part of that.
+
+### FinishLynx files
+
+- A race (event) is `<title> (<race>-<round>-<heat>).evn`, plus one image file per camera with the same base name: `.i01`, `.i02`, … Example: `M 1000 Semi 38D (38D-1-1).evn`, `.i01`, `.i02`. Samples: `~/source/speedskating/GCPVTest/NeoJrFinishLynx/current_backup_day2`.
+- The `.evn` has the event data; the images are only in the `.iNN` files. Copying an event means copying all of them.
+- A result file is `<race>-<round>-<heat 2 digits>.lif`, for example `38D-1-01.lif`. The heat is zero-padded in the `.lif` name but not in the `.evn` name.
+- `.lif` format: CSV. First line: race number, round, heat, event name, …, start time of day (`2B,1,1,"Groupe 2 Women 1500m Heat (1 + 3)",,,,,,,9:12:00.7395`). Each other line: place, ID, lane, last name, first name, affiliation, time, license, delta, then more fields (`1,28,4,DEROME,Emily,Longueuil,2:47.652,,2:47.652,...`). A place can be a code (`DNF`, `DQ`) and the time empty. The text can be UTF-8, UTF-16 (with a byte order mark) or Latin-1.
+
+### Remote-control facts already tested
+
+Tested 2026-12-16/17 against a FinishLynx with a two-camera event, using `etc/lynxrc.py`.
+
+- ASCII `Name=Value;` pairs, CR LF at the end. FinishLynx echoes every character it receives, then sends one line: `Reply=Ok;...`, `Reply=Error;` or `Reply=Unknown;`. No error details. The reply comes when the action is done.
+- `Command=ImageGetInfo;Window=1;Options=;` (empty = all fields) replies, for example, `Reply=Ok;Orientation=Right;Zoom=200%;ImageSize=5867,1279;Origin=2553,330;WindowSize=728,447;Hash=3060,694;Time=3:01.7886;Rate=1000;FirstTime=2:46.8726;LastTime=3:16.5986;`
+- Times are race times (from the start), like the `.lif` times.
+- `Hash=x,y` is in image coordinates at the current zoom, not window coordinates.
+- Zoom 100% is native: one captured frame per pixel column. Both cameras were 640 px high at 100%.
+- The cameras use auto-capture: they record only while there is motion, and the gaps are cut out of the image. Time to column is not linear, and only FinishLynx knows it (`HashTime` then `ImageGetInfo`).
+- The cameras have different frame rates (1000 and 1600 fps) and their own gaps. Each window needs its own columns.
+- `Command=ImageExport;Window=n;Area=0a,0a,-1a,-1a;File=name;` exports the whole image of a window at the current zoom, in 0.4–1.1 s. A name without an extension gets `.jpg`.
+- The export has no FinishLynx overlays (no hash line, no labels).
+- `ImageExport` with a time outside `FirstTime`–`LastTime` still replies `Ok`. `Ok` does not prove the image is right.
+- `File=C:\claude_test_7_abspath` replied `Error` (probably no write access to C:\).
+
+## Checks before building
+
+Do these on the render FinishLynx with `etc/lynxrc.py` (`python3 etc/lynxrc.py HOST PORT 'Command=...;' ...`) and a scored race copied to a temporary folder. Write the results in this file.
+
+1. **EventOpen of a copy.** Copy a race's `.evn` and `.iNN` files to a new folder. Does `Command=EventOpen;File=<absolute path>;` open it, with the images (`ImageGetInfo` gives `ImageSize`, `FirstTime`, `LastTime` for each window)? Does a name with spaces and parentheses need quotes (`File="C:\...\M 1000 Semi 38D (38D-1-1).evn";`)?
+2. **Export by absolute path.** Does `ImageExport` with `File=<temp folder>\38D-w1.jpg` write there? Must the folder exist? Can the app read the file as soon as the reply comes?
+3. **Columns match.** At zoom 100%, is the JPEG `ImageSize` wide and high? Is column x of the JPEG the column that `Hash=x` names, for an `Orientation=Left` window and a `Right` window? Test: `HashTime` at a skater's `.lif` time, read `Hash`, and check that the skater's torso is at that column in the JPEG.
+4. **HashTime and .lif times.** After `ImageDraw;HashTime=<lif time>;`, is the `Time` from `ImageGetInfo` within one frame (1/Rate s) of the `.lif` time? What happens with a time in a capture gap (nearest frame, probably)?
+5. **Window count.** What does `ImageGetInfo;Window=3;` reply for a two-camera event (`Error`?)?
+6. **Nothing else is written.** After an export, does the render FinishLynx write anything outside the temporary folder (a `.lif`, backups)? It may write inside the temporary folder; that is fine.
+7. **Locks.** While the render FinishLynx has the copy open, can the folder be deleted? (Expected: no, on Windows.) After it opens another event, can it?
+
+If 1, 2 or 3 fails, stop and rethink.
+
+### Assumptions until the checks are done
+
+The app was built before the checks. It assumes:
+
+- Check 1: `EventOpen` accepts an absolute path, and a value with spaces, `;`, `=` or `"` in double quotes (the protocol says values are "optionally quoted"). `LynxCommands.Format` does the quoting.
+- Check 2: `ImageExport` writes to an absolute path in an existing folder. The app reads the file after the reply, and tries again for up to 2 s if it is missing or incomplete.
+- Check 3: the JPEG is `ImageSize` wide and high, and its column x is `Hash=x`, for both orientations. A JPEG of another size stops the export with an error; an orientation problem would not be detected.
+- Check 5: `ImageGetInfo` for a window that does not exist replies something other than `Ok`. If it replies `Ok` (for example with window 1's values), the export makes images for windows that do not exist, up to 9.
+- The default remote-control port is 7001 (the example in "Errors"). Change it in Settings if the render FinishLynx uses another.
+
+## Platform and projects
+
+Same as GcpvLynx (`~/source/speedskating/GcpvLynx`, see its `architecture.md`):
+
+- .NET 10, Avalonia 12, CommunityToolkit.Mvvm, xUnit v3. `Directory.Build.props`: nullable, implicit usings, warnings as errors.
+- Windows 10 and 11 are the target. Development and tests also run on macOS.
+- The app always uses the light theme (`RequestedThemeVariant="Light"`).
+- Projects:
+  - `FinishImageExporter.Core`: `.lif` reading, finding events, the remote-control client, the export steps, the overlay drawing. No UI code.
+  - `FinishImageExporter.App`: the Avalonia UI.
+  - `FinishImageExporter.Tests`.
+- Put all logic in Core. Reason: it can be tested without the UI.
+- Image library: SkiaSharp (MIT). Avalonia ships it already. Do not use ImageSharp (licence).
+
+### Code to copy from GcpvLynx
+
+Copy, do not reference GcpvLynx projects. Reason: two small apps that release on their own.
+
+- `GcpvLynx.Core/Lynx/LifFile.cs` (`LifFile.Parse`, `ParseTime`, `Decode`, `InRaceOrder`) and its tests.
+- `GcpvLynx.Core/Lynx/LifFolderScanner.cs` (reads settled `.lif` files of a folder, polled every 2 s) and its tests.
+- `GcpvLynx.Core/Pat/RaceNumber.cs` (race number order and comparison: `05a` is `5A`).
+- `GcpvLynx.Core/Search/WildcardSearch.cs` if the race list gets a search box.
+- Look: `GcpvLynx.App/Styles/Colours.axaml`, `Styles/MessageBar.axaml` with `Views/MessageBar.cs`, the `FluentTheme` palette in `App.axaml` (accent `#1777B0`), the `panel` style class, grid row styles. Keep the GcpvLynx UI rules: named brushes only, one accent button per screen, white buttons with navy text, alternate row backgrounds.
+- `Services/UserPreferencesStore.cs` pattern: JSON settings in the user's application data folder, source-generated JSON, written to `.tmp` then replaced.
+- Localization as in GcpvLynx (English and Quebec French, `Strings.resx`/`Strings.fr.resx`, `{Binding L[Key]}`, a test that the keys match). Reason: the same operators use both apps.
+
+## Settings
+
+File > Settings… The window has no OK or Cancel; a change is saved at once (as in GcpvLynx).
+
+- **Results folder**: the folder with the `.lif` files.
+- **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
+- **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error.
+- **Output folder**: where the finished images go.
+- **Temporary folder**: where events are copied for FinishLynx. Default: `FinishImageExporter\tmp` in the user's local application data folder.
+- **Temporary folder as FinishLynx sees it**: empty by default, which means the same path. Set it only when the app runs on another computer than the render FinishLynx: the temporary folder must then be a folder that both computers reach (for example a subfolder of the shared event directory), and this is its path on the render computer (`C:\Lynx\FinishImageTmp` when the app sees `Z:\Lynx\FinishImageTmp`).
+- **Image**: crop around the finish (default) or full image; margin in pixels (default 300).
+
+The main window shows a warning bar when a folder is not set or missing, with a button that opens the Settings window.
+
+## Race list
+
+- One row per `.lif` file in the results folder (not in subfolders), in race number order (`LifFile.InRaceOrder`). `LifFolderScanner` polls every 2 s and reads a file only when it has settled. Reason: the folder can be on a network drive, and FinishLynx writes the file while scoring.
+- Columns: race number, event name, finishers (results with a time), changed (file write time, local clock with seconds), event file (found / not found / more than one), last export (time, or empty).
+- Last export is the write time of `<race>-cam1.jpg` in the output folder. Reason: it survives a restart of the app.
+- The event file of a race: in the events folder, the `.evn` whose name ends with `(<race>-<round>-<heat>).evn`, with race, round and heat from the `.lif` first line. Compare race numbers with `RaceNumber` rules and round and heat as numbers (`1` = `01`). Reason: the title before the parentheses can change.
+- Selecting a race shows its results below (place, lane, ID, name, time), as on the GcpvLynx FinishLynx Results tab.
+- **Export Image** (accent button, also Ctrl+E / Cmd+E and a double click on a row): exports the selected race. Disabled when no race is selected, the race has no event file or more than one, a setting is missing, or an export runs.
+- F5 / File > Refresh reads the folders again.
+
+## Export steps
+
+`FinishImageExporter.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Copying 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
+
+1. **Make the temporary export folder**: `<temporary folder>\<race>-<yyyyMMdd-HHmmss>`. A new folder each time. Reason: the render FinishLynx keeps the last copy open, and Windows does not delete or overwrite open files.
+2. **Copy** the `.lif`, the `.evn` and every `<same base name>.iNN` into it. Open the sources read-only with `FileShare.ReadWrite | FileShare.Delete`. Reason: FinishLynx can have them open. If a copy fails, retry twice after 1 s, then stop with the error.
+3. **Read the copied `.lif`** (`LifFile.Parse`). The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. Reason: the times and the image then come from the same moment.
+4. **Connect** to the render FinishLynx (5 s timeout).
+5. **EventOpen** the copied `.evn`, by its path as FinishLynx sees it (Temporary folder as FinishLynx sees it + the export folder name + the file name).
+6. **Find the windows**: `ImageGetInfo` for window 1, 2, … until it does not reply `Ok` (see check 5), at most 9. None: stop ("The event has no image").
+7. **For each window w:**
+   1. `ImageDraw;Window=w;Zoom=100%;` then `ImageGetInfo;Window=w;Options=;` → width, height, orientation, rate, first and last time.
+   2. For each mark with time t:
+      - t before `FirstTime` or after `LastTime`: no line; the footer lists it as "not in the image".
+      - Else `ImageDraw;Window=w;HashTime=<t>;` then `ImageGetInfo;Window=w;Options=96;` → `Hash` x and the frame `Time`.
+      - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dashed; the footer lists it as approximate.
+   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=<export folder as FinishLynx sees it>\cam<w>.jpg;`
+   4. Read `<export folder>\cam<w>.jpg`. If it is missing or not width × height, stop with an error.
+   5. Draw the overlays (next section) and write the result to the output folder.
+8. **Clean up**: delete the earlier temporary export folders (not this one: FinishLynx has it open). A folder that cannot be deleted is left for next time. Also at app start. Reason: the copies are several MB each.
+
+Do not keep anything from one export to the next in FinishLynx. Each export opens its own copy. Reason: someone can use the render FinishLynx in between.
+
+Errors stop the export and name the step: "Could not connect to FinishLynx at 127.0.0.1:7001", "FinishLynx did not open the event (EventOpen replied Error)", "FinishLynx did not export camera 2". The temporary export folder stays, for diagnosis.
+
+## Remote-control client
+
+`FinishImageExporter.Core/RemoteControl/LynxRemoteClient.cs`.
+
+- `TcpClient`; one connection per export, closed at the end.
+- `SendAsync(command)`: writes `command + "\r\n"` (ASCII); reads lines until one starts with `Reply=`; skips the echo (the line that equals the command). Timeout 30 s per command.
+- One command at a time. Reason: the protocol has no request IDs.
+- Reply: `Ok`, `Error` or `Unknown`, and the `Name=Value` pairs. `Error` and `Unknown` throw `LynxRemoteException` with the command.
+- Values with `;`, `=` or spaces are quoted (`File="...";`), if check 1 confirms quotes.
+- Times are written as `m:ss.ffff` (invariant culture) and read with `LifFile.ParseTime`.
+- Helpers: `EventOpenAsync(path)`, `GetImageInfoAsync(window, options)`, `SetZoomAsync(window, percent)`, `HashTimeAsync(window, time)`, `ExportAsync(window, path)`.
+
+## Overlays
+
+`FinishImageExporter.Core/Render/FinishImageRenderer.cs`, with SkiaSharp. Input: the JPEG and the marks `(x, lane, time text, approximate)`. Output: a JPEG (quality 92).
+
+- **Crop**: from the first mark − margin to the last mark + margin, clamped to the image; or the full image (setting). Reason: with auto-capture the image also holds every lap crossing before the finish.
+- **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate.
+- **Label** at the top of the line: lane and time, `L4  2:47.652` (the time as in the `.lif`). White text on a dark, slightly transparent box. Labels that would overlap go on a second or third row. Reason: skaters can finish within a few pixels of each other.
+- **Header** above the image (not over it): race number, event name, camera (window number), the time of the export.
+- **Footer**: results without a time (`DNF  L5`) and marks not in the image or approximate.
+- **JPEG**: colour at full resolution (4:4:4). Reason: the usual 4:2:0 halves the colour resolution, and a 1 px yellow line turns grey.
+- **File**: `<race>-cam<w>.jpg` in the output folder, for example `38D-cam1.jpg`. An existing file is replaced (write to `.tmp`, then replace). Reason: an export after a correction replaces the old image.
+- The message bar at the end says where the files are and has an Open Folder button.
+
+## Tests
+
+- `.lif` reading and the scanner: copied with their tests.
+- Event file matching: spaces and parentheses in names, zero-padded and not, none, two.
+- `LynxRemoteClient` with a fake server (`TcpListener` that echoes and replies from a script): echo and reply in one packet and in many small packets, `Error`, no reply (timeout), connection closed.
+- Export steps with a fake client and file system: the commands and their order, window count, times outside the image, capture gaps, the paths as FinishLynx sees them, cleanup that skips locked folders.
+- Renderer: lines at the right columns (read the pixels back), crop limits, labels that do not overlap.
+- On equipment: checks 1–7, then one race exported and checked by eye.
+
+## Build and packages
+
+- `./test.sh`: all tests. `./run.sh`: build and run (on macOS from an app bundle, for the Dock icon).
+- `./build.sh [version]`: runs the tests, then makes `dist/FinishImageExporter-<version>-windows-x64.zip` (one self-contained exe, README, licence) and `dist/FinishImageExporter-<version>-macos-arm64.zip` (a self-contained `FinishImageExporter.app` for Apple Silicon, ad-hoc signed, not notarized). Run it on macOS: `codesign` signs the app there.
+- The Mac zip keeps extended attributes: `codesign --deep` stores the signatures of the `.dll` files in them. The Windows zip does not (they would be `._` files).
+- `etc/strings.py` writes `Strings.resx` and `Strings.fr.resx`. `etc/icon/make-icon.cs` draws the icons (`dotnet run etc/icon/make-icon.cs`).

@@ -1,0 +1,119 @@
+<!-- All colours of the app. Use them with {StaticResource NameBrush}. Converters.cs has the few colours that code sets. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Main text and values: the navy of the logo. -->
+    <SolidColorBrush x:Key="TextStrongBrush" Color="#13202E" />
+    <!-- Secondary text, such as a read time or a status. -->
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3D4854" />
+    <!-- Labels, captions and hints. -->
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#5B6775" />
+    <!-- A tab that is not selected. -->
+    <SolidColorBrush x:Key="TabTextBrush" Color="#505A66" />
+    <!-- The selected tab. -->
+    <SolidColorBrush x:Key="TabSelectedTextBrush" Color="#13202E" />
+    <!-- The accent: the logo blue, dark enough for white text (4.9:1). The line under the selected tab. App.axaml gives it to the Fluent theme. -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#1777B0" />
+    <!-- The light blue of the logo: the border of a selected card. -->
+    <SolidColorBrush x:Key="BrandBlueBrush" Color="#2B9FD6" />
+    <!-- The background of a selected card. -->
+    <SolidColorBrush x:Key="BrandBlueTintBrush" Color="#EEF8FD" />
+    <!-- The border of a card under the pointer. -->
+    <SolidColorBrush x:Key="BrandBlueBorderBrush" Color="#A9CDE3" />
+    <!-- Lines between areas, and card borders. -->
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#DCE3EA" />
+    <!-- Block borders and the tab strip line. -->
+    <SolidColorBrush x:Key="BorderBrush" Color="#D5DCE4" />
+    <!-- Panel borders. -->
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#C3CCD6" />
+    <!-- A block border under the pointer. -->
+    <SolidColorBrush x:Key="BorderHoverBrush" Color="#9AA8B8" />
+    <!-- The meet bar: a gradient from the logo blue (the accent) to the logo navy. The blocks on it are white cards. -->
+    <LinearGradientBrush x:Key="BarBackgroundBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+        <GradientStop Offset="0" Color="#1777B0" />
+        <GradientStop Offset="1" Color="#13202E" />
+    </LinearGradientBrush>
+    <!-- The border of the Export button on the meet bar. Reason: the accent blue of the button is close to the navy of the bar. -->
+    <SolidColorBrush x:Key="ExportButtonBorderBrush" Color="#5DB7E5" />
+    <!-- Secondary buttons (every button without the accent class): white with a thin border and navy text, like the white cards of the meet bar.
+         Reason: the solid grey of the theme looked out of place next to the blue and navy. These keys replace the theme's own button colours.
+         Buttons with their own background (meet bar blocks, chips, the close button of a message) keep it. -->
+    <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#EAF4FB" />
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D6ECF9" />
+    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#F5F7F9" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C3CCD6" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#7FB3D6" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#5C9CC8" />
+    <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#DCE3EA" />
+    <SolidColorBrush x:Key="ButtonForeground" Color="#13202E" />
+    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#13202E" />
+    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#13202E" />
+    <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#8A94A0" />
+
+    <!-- The disabled Export button on the meet bar: see-through white. Reason: the grey of the theme is not visible on the navy of the bar. -->
+    <SolidColorBrush x:Key="ExportButtonDisabledBackgroundBrush" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="ExportButtonDisabledBorderBrush" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="ExportButtonDisabledTextBrush" Color="#A6FFFFFF" />
+    <!-- Panel headers. -->
+    <SolidColorBrush x:Key="PanelHeaderBackgroundBrush" Color="#E6F1F9" />
+    <!-- Neutral chips and badges. -->
+    <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#E8ECF0" />
+    <!-- A tab under the pointer. -->
+    <SolidColorBrush x:Key="PointerOverBackgroundBrush" Color="#EEF2F6" />
+
+    <!-- Info: messages, chips and blocks. -->
+    <SolidColorBrush x:Key="InfoTextBrush" Color="#0B4F7C" />
+    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#E6F2FB" />
+    <SolidColorBrush x:Key="InfoBorderBrush" Color="#B9D9F0" />
+
+    <!-- Success: messages, chips and blocks. -->
+    <SolidColorBrush x:Key="SuccessTextBrush" Color="#1E6B34" />
+    <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#E3F4E8" />
+    <SolidColorBrush x:Key="SuccessBorderBrush" Color="#B5DFC1" />
+    <!-- The merged race icon. -->
+    <SolidColorBrush x:Key="SuccessIconBrush" Color="#2E7D4F" />
+    <!-- The "watching" dot of the FinishLynx Results tab. -->
+    <SolidColorBrush x:Key="SuccessDotBrush" Color="#2E9E57" />
+
+    <!-- Warning: messages, chips and blocks. -->
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#6B4800" />
+    <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFF1CC" />
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="#F0D58A" />
+    <!-- The lap note in the races grid. -->
+    <SolidColorBrush x:Key="WarningNoteTextBrush" Color="#8A5300" />
+    <SolidColorBrush x:Key="WarningIconBrush" Color="#B26B00" />
+    <!-- A meet bar block that needs attention. -->
+    <SolidColorBrush x:Key="WarningBlockBackgroundBrush" Color="#FFF8E6" />
+    <SolidColorBrush x:Key="WarningBlockBorderBrush" Color="#E2B54F" />
+
+    <!-- Error: messages, chips and blocks. -->
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#8A1C14" />
+    <SolidColorBrush x:Key="ErrorBackgroundBrush" Color="#FDE2E1" />
+    <SolidColorBrush x:Key="ErrorBorderBrush" Color="#F2B8B5" />
+    <!-- A meet bar block with an error. -->
+    <SolidColorBrush x:Key="ErrorBlockBackgroundBrush" Color="#FDEDEC" />
+    <SolidColorBrush x:Key="ErrorBlockBorderBrush" Color="#D9645C" />
+    <!-- An error message on the start screen. -->
+    <SolidColorBrush x:Key="ErrorStrongBrush" Color="#B00020" />
+
+    <!-- The track of a race is a pill: light blue for 111 m, teal for 100 m. Reason: the two tracks are easy to tell apart. -->
+    <SolidColorBrush x:Key="Track111BackgroundBrush" Color="#E2EFF9" />
+    <SolidColorBrush x:Key="Track111TextBrush" Color="#155E8C" />
+    <SolidColorBrush x:Key="Track100BackgroundBrush" Color="#DCF1EE" />
+    <SolidColorBrush x:Key="Track100TextBrush" Color="#0B5D52" />
+
+    <!-- Grid rows. These keys replace the ones of the DataGrid theme. Reason: a soft ice-blue selection is calmer than a solid fill and keeps the text easy to read. -->
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#D6ECF9" />
+    <SolidColorBrush x:Key="AlternateRowBrush" Color="#F5F8FB" />
+    <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#D6ECF9" />
+    <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#D6ECF9" />
+    <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#C9E5F7" />
+    <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#C9E5F7" />
+    <x:Double x:Key="DataGridRowSelectedBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedUnfocusedBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedHoveredBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundOpacity">1</x:Double>
+    <Color x:Key="DataGridRowHoveredBackgroundColor">#EEF5FB</Color>
+    <!-- The same hover colour for the rows of lists. -->
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#EEF5FB" />
+</ResourceDictionary>

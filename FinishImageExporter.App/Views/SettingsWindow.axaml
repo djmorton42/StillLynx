@@ -1,0 +1,124 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FinishImageExporter.App.ViewModels"
+        xmlns:views="using:FinishImageExporter.App.Views"
+        x:Class="FinishImageExporter.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="{Binding L[SettingsTitle]}"
+        Icon="avares://FinishImageExporter/Assets/FinishImageExporter.ico"
+        Width="760" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <!-- Each change is saved and takes effect at once. There is no OK or Cancel. -->
+    <Window.Styles>
+        <Style Selector="StackPanel.group">
+            <Setter Property="Spacing" Value="6" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
+        </Style>
+        <Style Selector="Label">
+            <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.fieldError">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Border.separator">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{StaticResource BorderSubtleBrush}" />
+            <Setter Property="Margin" Value="0,4" />
+        </Style>
+    </Window.Styles>
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Classes="accent" Content="{Binding L[SettingsClose]}" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
+        </StackPanel>
+        <StackPanel Spacing="14">
+            <!-- Folders. -->
+            <StackPanel Classes="group">
+                <TextBlock Classes="heading" Text="{Binding L[SettingsFolders]}" />
+                <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <Label Grid.Row="0" Content="{Binding L[SettingsResultsFolder]}" Target="ResultsFolderBox" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Name="ResultsFolderBox" Text="{Binding ResultsFolder}" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseResultsFolderCommand}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsResultsFolderHelp]}" />
+
+                    <Label Grid.Row="2" Content="{Binding L[SettingsEventsFolder]}" Target="EventsFolderBox" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Name="EventsFolderBox" Text="{Binding EventsFolder}" />
+                    <Button Grid.Row="2" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseEventsFolderCommand}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsEventsFolderHelp]}" />
+
+                    <Label Grid.Row="4" Content="{Binding L[SettingsOutputFolder]}" Target="OutputFolderBox" />
+                    <TextBox Grid.Row="4" Grid.Column="1" Name="OutputFolderBox" Text="{Binding OutputFolder}" />
+                    <Button Grid.Row="4" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseOutputFolderCommand}" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsOutputFolderHelp]}" />
+                </Grid>
+            </StackPanel>
+            <Border Classes="separator" />
+
+            <!-- The render FinishLynx. -->
+            <StackPanel Classes="group">
+                <TextBlock Classes="heading" Text="{Binding L[SettingsLynx]}" />
+                <TextBlock Classes="help" Text="{Binding L[SettingsLynxHelp]}" />
+                <Grid ColumnDefinitions="250,*,Auto,90,Auto" ColumnSpacing="8">
+                    <Label Content="{Binding L[SettingsHost]}" Target="HostBox" />
+                    <TextBox Grid.Column="1" Name="HostBox" Text="{Binding LynxHost}" />
+                    <Label Grid.Column="2" Content="{Binding L[SettingsPort]}" Target="PortBox" Margin="8,0,0,0" />
+                    <TextBox Grid.Column="3" Name="PortBox" Text="{Binding PortText}" />
+                    <Button Grid.Column="4" Content="{Binding L[SettingsTest]}" Command="{Binding TestConnectionCommand}" />
+                </Grid>
+                <TextBlock Classes="fieldError" Text="{Binding PortError}" Margin="258,0,0,0"
+                           IsVisible="{Binding PortError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <views:MessageBar Kind="{Binding TestResultKind}" Text="{Binding TestResult}" Margin="0,4,0,0"
+                                  IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Border Classes="separator" />
+
+            <!-- The temporary folder. -->
+            <StackPanel Classes="group">
+                <TextBlock Classes="heading" Text="{Binding L[SettingsTemporary]}" />
+                <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <Label Grid.Row="0" Content="{Binding L[SettingsTemporaryFolder]}" Target="TemporaryFolderBox" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Name="TemporaryFolderBox" Text="{Binding TemporaryFolder}" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseTemporaryFolderCommand}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding TemporaryFolderHelp}" />
+
+                    <Label Grid.Row="2" Content="{Binding L[SettingsTemporaryForLynx]}" Target="TemporaryForLynxBox" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="TemporaryForLynxBox" Text="{Binding TemporaryFolderForLynx}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsTemporaryForLynxHelp]}" />
+                </Grid>
+            </StackPanel>
+            <Border Classes="separator" />
+
+            <!-- The image. -->
+            <StackPanel Classes="group">
+                <TextBlock Classes="heading" Text="{Binding L[SettingsImage]}" />
+                <StackPanel Orientation="Horizontal" Spacing="20">
+                    <RadioButton GroupName="Crop" IsChecked="{Binding CropToFinish}">
+                        <AccessText Text="{Binding L[SettingsCrop]}" />
+                    </RadioButton>
+                    <RadioButton GroupName="Crop" IsChecked="{Binding FullImage}">
+                        <AccessText Text="{Binding L[SettingsFull]}" />
+                    </RadioButton>
+                </StackPanel>
+                <Grid ColumnDefinitions="250,90,*" ColumnSpacing="8" IsEnabled="{Binding CropToFinish}">
+                    <Label Content="{Binding L[SettingsMargin]}" Target="MarginBox" />
+                    <TextBox Grid.Column="1" Name="MarginBox" Text="{Binding MarginText}" />
+                    <TextBlock Grid.Column="2" Classes="help" VerticalAlignment="Center" Text="{Binding L[SettingsMarginHelp]}" />
+                </Grid>
+                <TextBlock Classes="fieldError" Text="{Binding MarginError}" Margin="258,0,0,0"
+                           IsVisible="{Binding MarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </StackPanel>
+    </DockPanel>
+</Window>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The macOS app bundle description. run.sh and build.sh put it in FinishImageExporter.app/Contents. build.sh sets the version. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Finish Image Exporter</string>
+    <key>CFBundleDisplayName</key>
+    <string>Finish Image Exporter</string>
+    <key>CFBundleIdentifier</key>
+    <string>org.finishimageexporter.FinishImageExporter</string>
+    <key>CFBundleExecutable</key>
+    <string>FinishImageExporter</string>
+    <key>CFBundleIconFile</key>
+    <string>FinishImageExporter</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>0.1.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>12.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

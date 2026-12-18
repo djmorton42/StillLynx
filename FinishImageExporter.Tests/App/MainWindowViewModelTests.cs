@@ -1,0 +1,129 @@
+using FinishImageExporter.App.Localization;
+using FinishImageExporter.App.Services;
+using FinishImageExporter.App.ViewModels;
+using FinishImageExporter.Core.Export;
+using FinishImageExporter.Core.Lynx;
+using FinishImageExporter.Tests.Export;
+
+namespace FinishImageExporter.Tests.App;
+
+public class MainWindowViewModelTests : IDisposable
+{
+    private readonly TempFolder _root = new();
+    private readonly FakeDialogs _dialogs = new();
+
+    public void Dispose() => _root.Dispose();
+
+    private string Folder(string name) => Directory.CreateDirectory(Path.Combine(_root.Path, name)).FullName;
+
+    private MainWindowViewModel NewViewModel(Func<UserPreferences, FinishImageExport>? export = null, bool setFolders = true)
+    {
+        var store = new UserPreferencesStore(Folder("prefs"));
+        if (setFolders)
+        {
+            store.Save(new UserPreferences
+            {
+                ResultsFolder = Folder("lynx"),
+                EventsFolder = Folder("lynx"),
+                OutputFolder = Folder("out"),
+                TemporaryFolder = Folder("tmp"),
+            });
+        }
+
+        return new MainWindowViewModel(new Localizer(), _dialogs, store, export);
+    }
+
+    /// <summary>A race file written a minute ago, so the scanner reads it at once.</summary>
+    private void WriteRace(string fileName, string text)
+    {
+        var path = Path.Combine(Folder("lynx"), fileName);
+        File.WriteAllText(path, text);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-1));
+    }
+
+    [Fact]
+    public void Folders_that_are_not_set_show_a_warning_and_export_is_off()
+    {
+        var viewModel = NewViewModel(setFolders: false);
+
+        Assert.Equal("The results folder is not set.", viewModel.FolderWarning);
+        Assert.False(viewModel.ExportCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Lists_the_races_with_their_event_files_and_exports_the_selected_one()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,\"M 1000 Semi\",,,,,,,\r\n1,28,4,DEROME,Emily,Longueuil,2:47.652,,2:47.652\r\n");
+        WriteRace("38C-1-01.lif", "38C,1,1,\"M 1000 Semi\",,,,,,,\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).evn"), "event");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).i01"), "image");
+        var lynx = new FakeLynx([FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
+
+        await viewModel.RefreshAsync();
+
+        Assert.Equal(["38C", "38D"], viewModel.Races.Select(row => row.RaceNumber));
+        Assert.Equal([EventFileStatus.NotFound, EventFileStatus.Found], viewModel.Races.Select(row => row.EventFile.Status));
+        Assert.Equal([0, 1], viewModel.Races.Select(row => row.Finishers));
+
+        viewModel.SelectedRace = viewModel.Races[0];
+        Assert.False(viewModel.ExportCommand.CanExecute(null));
+
+        viewModel.SelectedRace = viewModel.Races[1];
+        Assert.True(viewModel.ExportCommand.CanExecute(null));
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(MessageKind.Success, viewModel.MessageKind);
+        Assert.True(viewModel.MessageHasFolder);
+        Assert.True(File.Exists(Path.Combine(Folder("out"), "38D-cam1.jpg")));
+        Assert.NotNull(viewModel.Races[1].LastExport);
+        Assert.Same(viewModel.Races[1], viewModel.SelectedRace);
+    }
+
+    [Fact]
+    public async Task A_failed_export_says_which_step_failed_in_the_selected_language()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n1,28,4,A,B,C,2:47.652,,\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Semi (38D-1-1).evn"), "event");
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _) => throw new TimeoutException("No connection.")));
+        viewModel.SetLanguageCommand.Execute("fr");
+        await viewModel.RefreshAsync();
+        viewModel.SelectedRace = viewModel.Races.Single();
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(MessageKind.Error, viewModel.MessageKind);
+        Assert.StartsWith("Impossible de se connecter à FinishLynx à 127.0.0.1:7001.", viewModel.Message);
+    }
+
+    [Fact]
+    public async Task A_race_file_that_is_deleted_leaves_the_list()
+    {
+        WriteRace("1A-1-01.lif", "1A,1,1,A\r\n");
+        var viewModel = NewViewModel();
+        await viewModel.RefreshAsync();
+        viewModel.SelectedRace = viewModel.Races.Single();
+
+        File.Delete(Path.Combine(Folder("lynx"), "1A-1-01.lif"));
+        await viewModel.RefreshAsync();
+
+        Assert.Empty(viewModel.Races);
+        Assert.Null(viewModel.SelectedRace);
+    }
+
+    [Fact]
+    public void A_port_that_is_not_a_number_is_not_saved()
+    {
+        var viewModel = NewViewModel();
+
+        viewModel.Settings.PortText = "abc";
+
+        Assert.Equal("The port is a number from 1 to 65535.", viewModel.Settings.PortError);
+        Assert.Equal(7001, viewModel.Settings.Preferences.LynxPort);
+
+        viewModel.Settings.PortText = "7002";
+
+        Assert.Null(viewModel.Settings.PortError);
+        Assert.Equal(7002, new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load().LynxPort);
+    }
+}

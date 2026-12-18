@@ -1,0 +1,341 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Reflection;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FinishImageExporter.App.Localization;
+using FinishImageExporter.App.Services;
+using FinishImageExporter.Core.Export;
+using FinishImageExporter.Core.Lynx;
+using FinishImageExporter.Core.Render;
+
+namespace FinishImageExporter.App.ViewModels;
+
+/// <summary>The main window: the races of the results folder, the results of the selected race, and Export Image.</summary>
+public sealed partial class MainWindowViewModel : ObservableObject
+{
+    private static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Reread = TimeSpan.FromMinutes(1);
+
+    private readonly IDialogs _dialogs;
+    private readonly Func<UserPreferences, FinishImageExport> _newExport;
+    private LifFolderScanner? _scanner;
+    private bool _scanning;
+
+    /// <param name="newExport">Makes the export for the current settings. Tests give one with a fake FinishLynx.</param>
+    public MainWindowViewModel(Localizer localizer, IDialogs dialogs, UserPreferencesStore store, Func<UserPreferences, FinishImageExport>? newExport = null)
+    {
+        L = localizer;
+        _dialogs = dialogs;
+        _newExport = newExport ?? (preferences => new FinishImageExport(FinishImageExport.Tcp(preferences.LynxHost, preferences.LynxPort)));
+        var preferences = store.Load();
+        L.SetCulture(preferences.Language == "fr" ? Localizer.French : Localizer.English);
+        Settings = new SettingsViewModel(localizer, preferences, store, dialogs);
+        Settings.Changed += (_, _) => OnSettingsChanged();
+        UpdateFolderWarning();
+    }
+
+    public Localizer L { get; }
+
+    public SettingsViewModel Settings { get; }
+
+    private UserPreferences Preferences => Settings.Preferences;
+
+    public string Version { get; } =
+        typeof(MainWindowViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
+
+    public ObservableCollection<RaceRow> Races { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    public partial RaceRow? SelectedRace { get; set; }
+
+    /// <summary>Why the race list is empty or cannot be read, or null.</summary>
+    [ObservableProperty]
+    public partial string? FolderWarning { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    public partial bool IsExporting { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Message { get; private set; }
+
+    [ObservableProperty]
+    public partial MessageKind MessageKind { get; private set; }
+
+    [ObservableProperty]
+    public partial string? MessageTime { get; private set; }
+
+    /// <summary>True when the message is about finished images: it has an Open Folder button.</summary>
+    [ObservableProperty]
+    public partial bool MessageHasFolder { get; private set; }
+
+    public bool IsFrench => L.Culture.Equals(Localizer.French);
+
+    public bool IsEnglish => !IsFrench;
+
+    /// <summary>True when the results folder is set and exists, but has no <c>.lif</c> file.</summary>
+    public bool ShowEmptyHint => Races.Count == 0 && FolderWarning is null;
+
+    [RelayCommand]
+    private void SetLanguage(string language)
+    {
+        L.SetCulture(language == "fr" ? Localizer.French : Localizer.English);
+        Settings.Preferences.Language = language == "fr" ? "fr" : "en";
+        Settings.Save();
+        foreach (var row in Races)
+        {
+            row.Relocalize();
+        }
+
+        UpdateFolderWarning();
+        OnPropertyChanged(nameof(IsFrench));
+        OnPropertyChanged(nameof(IsEnglish));
+    }
+
+    [RelayCommand]
+    private Task OpenSettings() => _dialogs.ShowSettingsAsync(Settings);
+
+    [RelayCommand]
+    private void CloseMessage() => Message = null;
+
+    [RelayCommand]
+    private void OpenOutputFolder()
+    {
+        if (Directory.Exists(Preferences.OutputFolder))
+        {
+            _dialogs.OpenFolder(Preferences.OutputFolder);
+        }
+    }
+
+    /// <summary>F5: reads the folders again now. A file that has not settled is still not read.</summary>
+    [RelayCommand]
+    public Task Refresh() => RefreshAsync();
+
+    /// <summary>Reads the results and events folders and updates the race list. The app calls it every 2 s.</summary>
+    public async Task RefreshAsync()
+    {
+        if (_scanning)
+        {
+            return;
+        }
+
+        _scanning = true;
+        try
+        {
+            UpdateFolderWarning();
+            if (FolderWarningBlocksScan())
+            {
+                SyncRaces([]);
+                return;
+            }
+
+            var resultsFolder = Preferences.ResultsFolder;
+            if (_scanner is null || _scanner.Directory != resultsFolder)
+            {
+                _scanner = new LifFolderScanner(resultsFolder, Settle, Reread);
+            }
+
+            var scanner = _scanner;
+            var eventsFolder = Preferences.EventsFolder;
+            var outputFolder = Preferences.OutputFolder;
+            var rows = await Task.Run(() =>
+            {
+                var races = scanner.Scan(DateTime.UtcNow);
+                IReadOnlyList<string> events = [];
+                try
+                {
+                    events = Directory.Exists(eventsFolder) ? EventFiles.List(eventsFolder) : [];
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // The events folder is on a network drive that is gone for a moment. The next scan tries again.
+                }
+
+                return races.Select(race => (Race: race, Event: EventFiles.Find(events, race), LastExport: LastExportOf(outputFolder, race))).ToList();
+            });
+            SyncRaces(rows);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The results folder is gone or cannot be read: UpdateFolderWarning says so at the next scan.
+            FolderWarning = L.Format("ResultsFolderMissing", Preferences.ResultsFolder);
+        }
+        finally
+        {
+            _scanning = false;
+            OnPropertyChanged(nameof(ShowEmptyHint));
+        }
+    }
+
+    private bool CanExport() =>
+        !IsExporting && SelectedRace is { HasEventFile: true } && FolderWarning is null && Directory.Exists(Preferences.OutputFolder);
+
+    /// <summary>Exports the selected race: one finished image per camera in the output folder.</summary>
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task Export()
+    {
+        if (SelectedRace is not { EventFile.Path: { } eventFile } row)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        var raceNumber = row.RaceNumber;
+        var settings = new ExportSettings(Preferences.OutputFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
+            new RenderOptions(Preferences.CropToFinish, Preferences.Margin))
+        {
+            Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
+        };
+        var progress = new Progress<ExportProgress>(ShowProgress);
+        try
+        {
+            var result = await Task.Run(() => _newExport(Preferences).RunAsync(row.LifPath, eventFile, raceNumber, settings, progress));
+            ShowDone(raceNumber, row.Race, result);
+        }
+        catch (ExportException e)
+        {
+            ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) : ""));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            ShowError(L["ErrorUnexpected"] + " " + e.Message);
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+
+        await RefreshAsync();
+    }
+
+    /// <summary>Deletes the temporary export folders of earlier runs. FinishLynx can have the last one open: it is left for next time.</summary>
+    public Task CleanUpTemporaryFoldersAsync()
+    {
+        var folder = Settings.EffectiveTemporaryFolder;
+        return Task.Run(() => TemporaryFolders.CleanUp(folder, keep: null));
+    }
+
+    private string ErrorText(ExportException e) => e.Failure switch
+    {
+        ExportFailure.TemporaryFolder => L["ErrorTemporaryFolder"],
+        ExportFailure.Copy => L["ErrorCopy"],
+        ExportFailure.ReadResults => L["ErrorReadResults"],
+        ExportFailure.Connect => L.Format("ErrorConnect", $"{Preferences.LynxHost}:{Preferences.LynxPort.ToString(CultureInfo.InvariantCulture)}"),
+        ExportFailure.OpenEvent => L["ErrorOpenEvent"],
+        ExportFailure.NoImage => L["ErrorNoImage"],
+        ExportFailure.Camera => L.Format("ErrorCamera", e.Window),
+        ExportFailure.ExportImage => L.Format("ErrorExportImage", e.Window),
+        ExportFailure.WriteImage => L.Format("ErrorWriteImage", e.Window),
+        _ => L["ErrorUnexpected"],
+    };
+
+    private void ShowProgress(ExportProgress progress) => ShowMessage(MessageKind.Info, progress.Stage switch
+    {
+        ExportStage.Copying => L.Format("ProgressCopying", progress.RaceNumber),
+        ExportStage.Connecting => L["ProgressConnecting"],
+        ExportStage.OpeningEvent => L["ProgressOpening"],
+        ExportStage.FindingCameras => L["ProgressFindingCameras"],
+        ExportStage.Camera => L.Format("ProgressCamera", progress.Window, progress.WindowCount),
+        _ => L["ProgressCleaningUp"],
+    }, hasFolder: false);
+
+    private void ShowDone(string raceNumber, LifRace race, ExportResult result)
+    {
+        var notes = new List<string>();
+        if (!race.Finishers.Any())
+        {
+            notes.Add(L["NoteNoFinishers"]);
+        }
+
+        foreach (var camera in result.Cameras)
+        {
+            notes.AddRange(camera.NotInImage.Select(label => L.Format("NoteNotInImage", camera.Window, label)));
+            notes.AddRange(camera.Approximate.Select(label => L.Format("NoteApproximate", camera.Window, label)));
+        }
+
+        var text = string.Join(" ", [L.Format("ExportDone", raceNumber, Preferences.OutputFolder), .. notes]);
+        ShowMessage(notes.Count == 0 ? MessageKind.Success : MessageKind.Warning, text, hasFolder: true);
+    }
+
+    private void ShowError(string text) => ShowMessage(MessageKind.Error, text, hasFolder: false);
+
+    private void ShowMessage(MessageKind kind, string text, bool hasFolder)
+    {
+        MessageKind = kind;
+        Message = text;
+        MessageTime = L.Time(DateTime.Now);
+        MessageHasFolder = hasFolder;
+    }
+
+    private void OnSettingsChanged()
+    {
+        UpdateFolderWarning();
+        ExportCommand.NotifyCanExecuteChanged();
+        _ = RefreshAsync();
+    }
+
+    /// <summary>Sets <see cref="FolderWarning"/> to the first folder that is not set or is missing, or null.</summary>
+    private void UpdateFolderWarning()
+    {
+        FolderWarning = Check(Preferences.ResultsFolder, "ResultsFolderNotSet", "ResultsFolderMissing")
+                        ?? Check(Preferences.EventsFolder, "EventsFolderNotSet", "EventsFolderMissing")
+                        ?? Check(Preferences.OutputFolder, "OutputFolderNotSet", "OutputFolderMissing");
+        ExportCommand.NotifyCanExecuteChanged();
+
+        string? Check(string folder, string notSet, string missing) =>
+            folder.Length == 0 ? L[notSet] : !Directory.Exists(folder) ? L.Format(missing, folder) : null;
+    }
+
+    /// <summary>True if the results folder cannot be read. Other missing folders still show the races.</summary>
+    private bool FolderWarningBlocksScan() => Preferences.ResultsFolder.Length == 0 || !Directory.Exists(Preferences.ResultsFolder);
+
+    /// <summary>The time of the last export of a race: the write time of its first camera image in the output folder.</summary>
+    private static DateTime? LastExportOf(string outputFolder, LifRace race)
+    {
+        if (outputFolder.Length == 0 || race.RaceNumber.Length == 0)
+        {
+            return null;
+        }
+
+        var file = new FileInfo(Path.Combine(outputFolder, $"{TemporaryFolders.SafeName(race.RaceNumber)}-cam1.jpg"));
+        return file.Exists ? file.LastWriteTime : null;
+    }
+
+    /// <summary>Makes the race list the same as <paramref name="races"/>, in its order. A row that stays keeps its object, so the selection stays.</summary>
+    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, DateTime? LastExport)> races)
+    {
+        var existing = Races.ToDictionary(row => row.LifPath, StringComparer.Ordinal);
+        var folder = Preferences.ResultsFolder;
+        for (var i = 0; i < races.Count; i++)
+        {
+            var (race, eventFile, lastExport) = races[i];
+            var path = Path.Combine(folder, race.FileName);
+            if (!existing.TryGetValue(path, out var row))
+            {
+                row = new RaceRow(L, path);
+                existing[path] = row;
+                Races.Insert(i, row);
+            }
+            else if (Races.IndexOf(row) is var index && index != i)
+            {
+                Races.Move(index, i);
+            }
+
+            row.Update(race, eventFile, lastExport);
+        }
+
+        while (Races.Count > races.Count)
+        {
+            if (Races[^1] == SelectedRace)
+            {
+                SelectedRace = null;
+            }
+
+            Races.RemoveAt(Races.Count - 1);
+        }
+
+        ExportCommand.NotifyCanExecuteChanged();
+    }
+}

@@ -1,0 +1,88 @@
+<!--
+    The message bar: one look for all messages. Each kind has its colours (text 4.5:1 or more on its background) and its icon.
+    Kinds: info (blue), success (green), warning (amber), error (red).
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:FinishImageExporter.App.Views">
+    <Styles.Resources>
+        <StreamGeometry x:Key="MessageInfoIcon">M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v7h2v-7h-2zm0-4v2h2V6h-2z</StreamGeometry>
+        <StreamGeometry x:Key="MessageSuccessIcon">M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm4.3 6.3L10.5 14l-2.8-2.7-1.4 1.4 4.2 4.2 7.2-7.2-1.4-1.4z</StreamGeometry>
+        <StreamGeometry x:Key="MessageWarningIcon">M12 2 1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z</StreamGeometry>
+        <StreamGeometry x:Key="MessageErrorIcon">M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-3.5 5.1L7.1 8.5 10.6 12l-3.5 3.5 1.4 1.4 3.5-3.5 3.5 3.5 1.4-1.4-3.5-3.5 3.5-3.5-1.4-1.4-3.5 3.5-3.5-3.5z</StreamGeometry>
+        <StreamGeometry x:Key="MessageCloseIcon">M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6 6.4 5z</StreamGeometry>
+    </Styles.Resources>
+
+    <Style Selector="views|MessageBar">
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Border" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                    <DockPanel>
+                        <PathIcon Name="PART_Icon" DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,8,0"
+                                  Foreground="{TemplateBinding Foreground}" />
+                        <Button Name="PART_Close" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,0,0,0" Padding="4"
+                                Background="Transparent" BorderThickness="0"
+                                Command="{TemplateBinding CloseCommand}"
+                                IsVisible="{Binding $parent[views:MessageBar].CloseCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <PathIcon Data="{StaticResource MessageCloseIcon}" Width="12" Height="12" Foreground="{TemplateBinding Foreground}" />
+                        </Button>
+                        <StackPanel Spacing="2">
+                            <DockPanel>
+                                <TextBlock Name="PART_Time" DockPanel.Dock="Left" Text="{TemplateBinding Time}" FontWeight="SemiBold" Margin="0,0,8,0"
+                                           IsVisible="{Binding $parent[views:MessageBar].Time, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <SelectableTextBlock Name="PART_Text" Text="{TemplateBinding Text}" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              IsVisible="{Binding $parent[views:MessageBar].Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="views|MessageBar:info">
+        <Setter Property="Foreground" Value="{StaticResource InfoTextBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:info /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{StaticResource InfoBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:info /template/ PathIcon#PART_Icon">
+        <Setter Property="Data" Value="{StaticResource MessageInfoIcon}" />
+    </Style>
+
+    <Style Selector="views|MessageBar:success">
+        <Setter Property="Foreground" Value="{StaticResource SuccessTextBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:success /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{StaticResource SuccessBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:success /template/ PathIcon#PART_Icon">
+        <Setter Property="Data" Value="{StaticResource MessageSuccessIcon}" />
+    </Style>
+
+    <Style Selector="views|MessageBar:warning">
+        <Setter Property="Foreground" Value="{StaticResource WarningTextBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:warning /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{StaticResource WarningBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WarningBorderBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:warning /template/ PathIcon#PART_Icon">
+        <Setter Property="Data" Value="{StaticResource MessageWarningIcon}" />
+    </Style>
+
+    <Style Selector="views|MessageBar:error">
+        <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:error /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ErrorBorderBrush}" />
+    </Style>
+    <Style Selector="views|MessageBar:error /template/ PathIcon#PART_Icon">
+        <Setter Property="Data" Value="{StaticResource MessageErrorIcon}" />
+    </Style>
+</Styles>

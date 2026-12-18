@@ -1,0 +1,25 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+dist/
+*.zip
+
+# Test and coverage results
+[Tt]est[Rr]esult*/
+CodeCoverage/
+StrykerOutput/
+*.binlog
+
+# IDE and editor files
+.vs/
+.idea/
+*.user
+*.swp
+*~
+.DS_Store
+
+# Local Claude Code settings
+.claude/settings.local.json
