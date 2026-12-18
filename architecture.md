@@ -62,6 +62,8 @@ The app was built before the checks. It assumes:
   - `ImageDraw;Window=1;Zoom=100%;` works: window 1 went from 5867 × 1279 (200 %) to 2934 × 640. Orientation `Right`: later times are further left (2:46.90 at x = 2905, 3:16.49 at x = 106).
   - Check 4: `HashTime` lands within one frame of the time (2:46.9000 → 2:46.9006, 1000 fps).
   - Check 2: `ImageExport` with `File=C:\Users\etiming\AppData\Local\FinishImageExporter\tmp\1A-…\cam1.jpg` replied `Error`, though the folder exists and is writable. Earlier, a name without a folder worked. FinishLynx may accept only a name, written to a folder of its own. To find out where.
+- Fourth result on equipment (2026-12-17): `Command=ImageExport;Window=1;Area=0a,0a,-1a,-1a;File=fietest;` replied `Ok` and wrote `fietest.jpg` to the FinishLynx output folder, where it writes the `.lif` files. Check 2 answered: `ImageExport` takes a name only. Since then the export sends `File=fie-<export folder>-cam<w>;`, moves the image from the results folder (which must be the FinishLynx output folder) into the export folder, and at the end deletes any `fie-<export folder>-cam*.jpg` still in the results folder.
+- Line end: the protocol says a packet ends with CR LF (`<Newline> := <0x0d><0x0a>`), and a CR LF with nothing before it runs the last packet again. The third result shows FinishLynx running each packet at its CR and then reading the LF as that empty packet. Since then a command ends with CR alone. If no echo comes within 1 s, the client sends the LF and ends every later command of the connection with CR LF; the log says so. To confirm on equipment: the log has no "Skipped, before the echo" lines.
 - Checks by hand: Settings has a Command box that sends one command as typed and shows the reply. Reason: the FinishLynx computer has no Python for `etc/lynxrc.py`.
 - Check 2: `ImageExport` writes to an absolute path in an existing folder. The app reads the file after the reply, and tries again for up to 2 s if it is missing or incomplete.
 - Check 3: the JPEG is `ImageSize` wide and high, and its column x is `Hash=x`, for both orientations. A JPEG of another size stops the export with an error; an orientation problem would not be detected.
@@ -134,8 +136,8 @@ The main window shows a warning bar when a folder is not set or missing, with a 
       - t before `FirstTime` or after `LastTime`: no line; the footer lists it as "not in the image".
       - Else `ImageDraw;Window=w;HashTime=<t>;` then `ImageGetInfo;Window=w;Options=96;` → `Hash` x and the frame `Time`.
       - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dashed; the footer lists it as approximate.
-   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=<export folder as FinishLynx sees it>\cam<w>.jpg;`
-   4. Read `<export folder>\cam<w>.jpg`. If it is missing or not width × height, stop with an error.
+   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=fie-<export folder name>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
+   4. Move it to `<export folder>\cam<w>.jpg` and read it. If it is missing or not width × height, stop with an error.
    5. Draw the overlays (next section) and write the result to the output folder.
 8. **Clean up**: delete the earlier temporary export folders (not this one: FinishLynx has it open). A folder that cannot be deleted is left for next time. Also at app start. Reason: the copies are several MB each.
 
@@ -148,7 +150,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 `FinishImageExporter.Core/RemoteControl/LynxRemoteClient.cs`.
 
 - `TcpClient`; one connection per export, closed at the end.
-- `SendAsync(command)`: writes `command + "\r\n"` (ASCII); reads lines until a `Reply=` after the echo of the command. A reply before the echo is left over from an earlier command and is skipped. Timeout 30 s per command.
+- `SendAsync(command)`: writes `command + "\r"` (ASCII; CR LF after a connection showed it needs the LF, see the fourth result); reads lines until a `Reply=` after the echo of the command. A reply before the echo is left over from an earlier command and is skipped. Timeout 30 s per command.
 - Each export logs the connection to `remote-control.log` in its folder: commands, raw data received, replies, skipped lines.
 - One command at a time. Reason: the protocol has no request IDs.
 - Reply: `Ok`, `Error` or `Unknown`, and the `Name=Value` pairs. `Error` and `Unknown` throw `LynxRemoteException` with the command.

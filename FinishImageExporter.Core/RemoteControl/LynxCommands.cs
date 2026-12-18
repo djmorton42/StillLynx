@@ -116,7 +116,10 @@ public static class LynxCommands
     public static Task<LynxReply> HashTimeAsync(this ILynxRemote remote, int window, TimeSpan time, CancellationToken cancellationToken = default) =>
         remote.SendAsync(Format("ImageDraw", Window(window), ("HashTime", FormatTime(time))), cancellationToken);
 
-    /// <summary>Exports the whole image of a window at the current zoom to a JPEG. FinishLynx writes the file: the path is as FinishLynx sees it.</summary>
+    /// <summary>
+    /// Exports the whole image of a window at the current zoom to a JPEG.
+    /// <paramref name="path"/> is a file name only: FinishLynx writes it to its output folder (where it writes .lif files). A full path replies Error.
+    /// </summary>
     public static Task<LynxReply> ExportAsync(this ILynxRemote remote, int window, string path, CancellationToken cancellationToken = default) =>
         remote.SendAsync(Format("ImageExport", Window(window), ("Area", "0a,0a,-1a,-1a"), ("File", path)), cancellationToken);
 

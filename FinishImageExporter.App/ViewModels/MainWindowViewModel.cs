@@ -183,7 +183,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
-        var settings = new ExportSettings(Preferences.OutputFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
+        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin))
         {
             Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),

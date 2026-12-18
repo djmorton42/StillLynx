@@ -12,7 +12,8 @@ public sealed class RemoteLog
     private readonly Lock _lock = new();
     private readonly StringBuilder _text = new();
 
-    public void Sent(string command) => Add(">", command + "\r\n");
+    /// <summary>Data sent to FinishLynx, with its line end.</summary>
+    public void Sent(string data) => Add(">", data);
 
     /// <summary>Data as it came from FinishLynx: one read, which can be part of a line or several lines.</summary>
     public void Received(string data) => Add("<", data);

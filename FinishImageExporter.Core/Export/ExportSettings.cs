@@ -4,9 +4,13 @@ namespace FinishImageExporter.Core.Export;
 
 /// <summary>What an export needs to know besides the race.</summary>
 /// <param name="OutputFolder">Where the finished images go.</param>
+/// <param name="LynxOutputFolder">
+/// The folder where the render FinishLynx writes its results (<c>.lif</c>), as this computer sees it: the results folder.
+/// <c>ImageExport</c> accepts only a file name, and writes the image there.
+/// </param>
 /// <param name="TemporaryFolder">Where events are copied for FinishLynx, as this computer sees it.</param>
 /// <param name="TemporaryFolderForLynx">The same folder as the render FinishLynx sees it, or empty if it is the same path.</param>
-public sealed record ExportSettings(string OutputFolder, string TemporaryFolder, string TemporaryFolderForLynx, RenderOptions Render)
+public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder, string TemporaryFolder, string TemporaryFolderForLynx, RenderOptions Render)
 {
     /// <summary>How long to wait for the connection to FinishLynx.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(5);

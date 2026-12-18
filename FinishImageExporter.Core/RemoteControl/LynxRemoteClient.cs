@@ -21,6 +21,15 @@ public sealed class LynxRemoteClient : ILynxRemote
     /// <summary>True after a timeout or a broken connection: the replies can no longer be matched to their commands.</summary>
     private bool _broken;
 
+    /// <summary>
+    /// True once FinishLynx needed a line feed to run a command. Until then a command ends with CR alone.
+    /// Reason: FinishLynx ran a command at its CR, then read the LF as an empty packet, which repeats the last command: each command ran twice.
+    /// </summary>
+    private bool _needsLineFeed;
+
+    /// <summary>How long to wait for the echo of a command that ends with CR alone before sending the LF.</summary>
+    internal static TimeSpan EchoWait { get; set; } = TimeSpan.FromSeconds(1);
+
     private readonly RemoteLog? _log;
 
     private LynxRemoteClient(TcpClient tcp, TimeSpan commandTimeout, RemoteLog? log)
@@ -72,13 +81,13 @@ public sealed class LynxRemoteClient : ILynxRemote
 
             // Lines that came before this command (a banner, a late echo, a second reply) do not belong to its reply.
             DropCompleteLines();
-            _log?.Sent(command);
+            _log?.Sent(command + (_needsLineFeed ? "\r\n" : "\r"));
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_commandTimeout);
             try
             {
-                await _stream.WriteAsync(Encoding.ASCII.GetBytes(command + "\r\n"), timeout.Token).ConfigureAwait(false);
+                await _stream.WriteAsync(Encoding.ASCII.GetBytes(command + (_needsLineFeed ? "\r\n" : "\r")), timeout.Token).ConfigureAwait(false);
                 var line = await ReadReplyLineAsync(command, timeout.Token).ConfigureAwait(false);
                 _log?.Note("Reply: " + line);
                 var reply = LynxReply.Parse(line);
@@ -111,8 +120,10 @@ public sealed class LynxRemoteClient : ILynxRemote
     private async Task<string> ReadReplyLineAsync(string command, CancellationToken cancellationToken)
     {
         var echoed = false;
+        DateTime? lineFeedDue = _needsLineFeed ? null : DateTime.UtcNow + EchoWait;
         while (true)
         {
+            echoed |= _received.ToString().Contains(command, StringComparison.Ordinal);
             while (TakeLine() is { } line)
             {
                 // The echo can be on its own line or, if FinishLynx does not echo the line end, in front of the reply.
@@ -138,7 +149,32 @@ public sealed class LynxRemoteClient : ILynxRemote
                 _log?.Note("Skipped, before the echo of this command: " + line);
             }
 
-            var count = await _stream.ReadAsync(_buffer, cancellationToken).ConfigureAwait(false);
+            int count;
+            if (!echoed && lineFeedDue is { } due)
+            {
+                // No echo yet of a command that ended with CR alone: wait until the LF is due, then send it.
+                var wait = due - DateTime.UtcNow;
+                using var echoTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                echoTimeout.CancelAfter(wait > TimeSpan.Zero ? wait : TimeSpan.Zero);
+                try
+                {
+                    count = await _stream.ReadAsync(_buffer, echoTimeout.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    _log?.Note($"No echo {EchoWait.TotalSeconds:0.#} s after CR: sending LF, and CR LF from now on");
+                    _needsLineFeed = true;
+                    lineFeedDue = null;
+                    _log?.Sent("\n");
+                    await _stream.WriteAsync("\n"u8.ToArray(), cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+            }
+            else
+            {
+                count = await _stream.ReadAsync(_buffer, cancellationToken).ConfigureAwait(false);
+            }
+
             if (count == 0)
             {
                 throw new IOException("FinishLynx closed the connection.");

@@ -57,7 +57,7 @@ public class MainWindowViewModelTests : IDisposable
         WriteRace("38C-1-01.lif", "38C,1,1,\"M 1000 Semi\",,,,,,,\r\n");
         File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).evn"), "event");
         File.WriteAllText(Path.Combine(Folder("lynx"), "M 1000 Semi 38D (38D-1-1).i01"), "image");
-        var lynx = new FakeLynx([FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
+        var lynx = new FakeLynx(Folder("lynx"), [FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
         var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
 
         await viewModel.RefreshAsync();

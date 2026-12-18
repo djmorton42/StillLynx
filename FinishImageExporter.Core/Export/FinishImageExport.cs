@@ -62,6 +62,7 @@ public sealed class FinishImageExport(
         }
         finally
         {
+            DeleteStrayExports(settings.LynxOutputFolder, folder, log);
             log.TryWriteTo(Path.Combine(folder, LogFileName));
         }
     }
@@ -185,8 +186,12 @@ public sealed class FinishImageExport(
                 drawn.Add(new FinishMark(x, mark.Label, isApproximate));
             }
 
+            // ImageExport accepts only a file name: FinishLynx writes it to its output folder, where it writes the .lif files.
+            // The name is unique to this export; the image is moved into the export folder at once.
+            var exportName = ExportName(folder, w);
             var exported = Path.Combine(folder, $"cam{w}.jpg");
-            await Step(ExportFailure.ExportImage, w, () => remote.ExportAsync(w, ForLynx(exported, settings), cancellationToken)).ConfigureAwait(false);
+            await Step(ExportFailure.ExportImage, w, () => remote.ExportAsync(w, exportName, cancellationToken)).ConfigureAwait(false);
+            await MoveExportAsync(Path.Combine(settings.LynxOutputFolder, exportName + ".jpg"), exported, w, cancellationToken).ConfigureAwait(false);
             using var image = await ReadExportAsync(exported, w, info.Width.Value, info.Height.Value, cancellationToken).ConfigureAwait(false);
 
             string[] header =
@@ -212,6 +217,73 @@ public sealed class FinishImageExport(
         TemporaryFolders.CleanUp(settings.TemporaryFolder, folder, deleteFolder);
 
         return new ExportResult(files, folder, cameras);
+    }
+
+    /// <summary>The name, without extension, that <c>ImageExport</c> gets for a window: <c>fie-&lt;export folder&gt;-cam&lt;w&gt;</c>, unique to the export.</summary>
+    private static string ExportName(string folder, int window) => $"fie-{Path.GetFileName(folder)}-cam{window.ToString(CultureInfo.InvariantCulture)}";
+
+    /// <summary>
+    /// Moves the image FinishLynx wrote to its output folder into the export folder. Waits up to 2 s for it.
+    /// Reason: the output folder can be a network folder, and the .lif folder must not fill with images.
+    /// </summary>
+    private static async Task MoveExportAsync(string written, string destination, int window, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (File.Exists(written))
+                {
+                    File.Move(written, destination, overwrite: true);
+                    return;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // FinishLynx can still have it open. Try again below.
+            }
+
+            if (attempt == 10)
+            {
+                throw new ExportException(ExportFailure.ExportImage,
+                    $"FinishLynx replied Ok but {written} cannot be found or moved. FinishLynx writes exported images to its output folder (where it writes .lif files); the results folder must be that folder.",
+                    window);
+            }
+
+            await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Deletes this export's images that are still in the FinishLynx output folder.
+    /// Reason: FinishLynx runs each command again when it reads the line feed after it, so it writes each image a second time when the next command comes.
+    /// </summary>
+    private static void DeleteStrayExports(string lynxOutputFolder, string folder, RemoteLog log)
+    {
+        try
+        {
+            if (!Directory.Exists(lynxOutputFolder))
+            {
+                return;
+            }
+
+            foreach (var stray in Directory.EnumerateFiles(lynxOutputFolder, $"fie-{Path.GetFileName(folder)}-cam*.jpg"))
+            {
+                try
+                {
+                    File.Delete(stray);
+                    log.Note("Deleted the repeated export " + stray);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    log.Note($"Could not delete the repeated export {stray}: {e.Message}");
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Note("Could not list the FinishLynx output folder: " + e.Message);
+        }
     }
 
     /// <summary>The label of a line: the lane and the time as in the <c>.lif</c>, for example <c>L4  2:47.652</c>.</summary>

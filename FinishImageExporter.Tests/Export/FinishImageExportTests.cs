@@ -56,7 +56,7 @@ public class FinishImageExportTests : IDisposable
     private static FakeWindow Camera2 => FakeWindow.Linear(1200, 48, 1600, TimeSpan.FromSeconds(167.7));
 
     private ExportSettings Settings(string forLynx = "") =>
-        new(Output, Temporary, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { CopyRetryDelay = TimeSpan.Zero };
+        new(Output, Results, Temporary, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { CopyRetryDelay = TimeSpan.Zero };
 
     private static FinishImageExport Export(ILynxRemote lynx, Action<string>? delete = null) =>
         new((_, _, _) => Task.FromResult(lynx), () => Now, delete);
@@ -67,7 +67,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task Writes_one_image_per_camera_to_the_output_folder()
     {
-        var result = await Run(new FakeLynx([Camera1, Camera2]));
+        var result = await Run(new FakeLynx(Results, [Camera1, Camera2]));
 
         Assert.Equal([Path.Combine(Output, "38D-cam1.jpg"), Path.Combine(Output, "38D-cam2.jpg")], result.Files);
         Assert.All(result.Files, file => Assert.NotNull(SKBitmap.Decode(file)));
@@ -77,7 +77,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task Copies_the_lif_the_event_and_its_images_to_a_new_temporary_folder()
     {
-        var result = await Run(new FakeLynx([Camera1]));
+        var result = await Run(new FakeLynx(Results, [Camera1]));
 
         Assert.Equal(ExportFolder, result.ExportFolder);
         // The event and its images are named after the race. Reason: no spaces or parentheses in the path FinishLynx opens.
@@ -88,12 +88,11 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task Sends_the_commands_in_order()
     {
-        var lynx = new FakeLynx([Camera1]);
+        var lynx = new FakeLynx(Results, [Camera1]);
 
         await Run(lynx);
 
         var copiedEvent = Path.Combine(ExportFolder, "38D.evn");
-        var exported = Path.Combine(ExportFolder, "cam1.jpg");
         Assert.Equal(
             [
                 $"Command=EventOpen;File={copiedEvent};",
@@ -105,7 +104,8 @@ public class FinishImageExportTests : IDisposable
                 "Command=ImageGetInfo;Window=1;Options=96;",
                 "Command=ImageDraw;Window=1;HashTime=2:47.9000;",
                 "Command=ImageGetInfo;Window=1;Options=96;",
-                LynxCommands.Format("ImageExport", ("Window", "1"), ("Area", "0a,0a,-1a,-1a"), ("File", exported)),
+                // A name only: FinishLynx writes it to its output folder and replies Error for a path.
+                "Command=ImageExport;Window=1;Area=0a,0a,-1a,-1a;File=fie-38D-20261217-101500-cam1;",
             ],
             lynx.Commands);
         Assert.True(lynx.Disposed);
@@ -114,7 +114,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task A_time_outside_a_camera_image_gets_no_line_on_that_camera()
     {
-        var result = await Run(new FakeLynx([Camera1, Camera2]));
+        var result = await Run(new FakeLynx(Results, [Camera1, Camera2]));
 
         Assert.Equal((2, 0), (result.Cameras[0].Drawn, result.Cameras[0].NotInImage.Count));
         Assert.Equal(1, result.Cameras[1].Drawn);
@@ -127,7 +127,7 @@ public class FinishImageExportTests : IDisposable
         // The nearest frame is 30 ms after the time: more than two frames at 1000 fps.
         var gap = Camera1 with { Column = time => ((int)Math.Round((time - TimeSpan.FromSeconds(166)).TotalMilliseconds) + 30, time + TimeSpan.FromMilliseconds(30)) };
 
-        var result = await Run(new FakeLynx([gap]));
+        var result = await Run(new FakeLynx(Results, [gap]));
 
         Assert.Equal(["L4  2:47.652", "L1  2:47.900"], result.Cameras[0].Approximate);
     }
@@ -137,7 +137,7 @@ public class FinishImageExportTests : IDisposable
     {
         var near = Camera1 with { Column = time => (1000, time + TimeSpan.FromMilliseconds(1.5)) };
 
-        var result = await Run(new FakeLynx([near]));
+        var result = await Run(new FakeLynx(Results, [near]));
 
         Assert.Empty(result.Cameras[0].Approximate);
     }
@@ -146,18 +146,18 @@ public class FinishImageExportTests : IDisposable
     public async Task Paths_go_to_finishlynx_as_it_sees_the_temporary_folder()
     {
         var lynxRoot = @"C:\Lynx\FinishImageTmp";
-        var lynx = new FakeLynx([Camera1], path => Path.Combine(Temporary, Path.Combine(path[(lynxRoot.Length + 1)..].Split('\\'))));
+        var lynx = new FakeLynx(Results, [Camera1], toLocal: path => Path.Combine(Temporary, Path.Combine(path[(lynxRoot.Length + 1)..].Split('\\'))));
 
         await Run(lynx, Settings(forLynx: lynxRoot));
 
         Assert.Equal($"Command=EventOpen;File={lynxRoot}\\38D-20261217-101500\\38D.evn;", lynx.Commands[0]);
-        Assert.EndsWith(@"File=C:\Lynx\FinishImageTmp\38D-20261217-101500\cam1.jpg;", lynx.Commands[^1]);
+        Assert.EndsWith("File=fie-38D-20261217-101500-cam1;", lynx.Commands[^1]);
     }
 
     [Fact]
     public async Task An_event_that_finishlynx_does_not_open_stops_the_export_and_keeps_the_copy()
     {
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1]) { FailOn = "Command=EventOpen;" }));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { FailOn = "Command=EventOpen;" }));
 
         Assert.Equal(ExportFailure.OpenEvent, e.Failure);
         Assert.Equal(ExportFolder, e.ExportFolder);
@@ -168,7 +168,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task An_event_without_a_window_has_no_image()
     {
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([])));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [])));
 
         Assert.Equal(ExportFailure.NoImage, e.Failure);
     }
@@ -176,15 +176,35 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task An_export_that_writes_no_file_names_the_camera()
     {
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1]) { WritesNoImage = true }));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { WritesNoImage = true }));
 
         Assert.Equal((ExportFailure.ExportImage, 1), (e.Failure, e.Window));
     }
 
     [Fact]
+    public async Task The_exported_image_is_moved_out_of_the_finishlynx_output_folder()
+    {
+        var result = await Run(new FakeLynx(Results, [Camera1, Camera2]));
+
+        Assert.True(File.Exists(Path.Combine(result.ExportFolder, "cam1.jpg")));
+        Assert.True(File.Exists(Path.Combine(result.ExportFolder, "cam2.jpg")));
+        Assert.Empty(Directory.EnumerateFiles(Results, "*.jpg"));
+    }
+
+    [Fact]
+    public async Task Images_that_a_repeated_command_writes_again_are_deleted_from_the_finishlynx_output_folder()
+    {
+        File.WriteAllText(Path.Combine(Results, "other.jpg"), "not ours");
+
+        await Run(new FakeLynx(Results, [Camera1, Camera2]) { Repeats = true });
+
+        Assert.Equal(["38D-1-01.lif", "other.jpg"], Directory.EnumerateFiles(Results).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task An_exported_image_of_another_size_stops_the_export()
     {
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1]) { ExtraWidth = 5 }));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { ExtraWidth = 5 }));
 
         Assert.Equal(ExportFailure.ExportImage, e.Failure);
         Assert.Contains("2005", e.Detail);
@@ -193,7 +213,7 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task A_camera_command_that_fails_names_the_camera()
     {
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1, Camera2]) { FailOn = "Command=ImageDraw;Window=2;Zoom" }));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1, Camera2]) { FailOn = "Command=ImageDraw;Window=2;Zoom" }));
 
         Assert.Equal((ExportFailure.Camera, 2), (e.Failure, e.Window));
     }
@@ -214,7 +234,7 @@ public class FinishImageExportTests : IDisposable
     {
         File.Delete(EventPath);
 
-        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1])));
+        var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1])));
 
         Assert.Equal(ExportFailure.Copy, e.Failure);
     }
@@ -229,7 +249,7 @@ public class FinishImageExportTests : IDisposable
 
         await using (new FileStream(EventPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx([Camera1])));
+            var e = await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1])));
             Assert.Equal(ExportFailure.Copy, e.Failure);
         }
     }
@@ -237,11 +257,11 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task A_second_export_replaces_the_images_and_deletes_the_earlier_copy()
     {
-        await Run(new FakeLynx([Camera1]));
+        await Run(new FakeLynx(Results, [Camera1]));
         var earlier = Path.Combine(Temporary, "38D-20261217-101500");
         File.WriteAllText(Path.Combine(Output, "38D-cam1.jpg"), "old");
 
-        var result = await new FinishImageExport((_, _, _) => Task.FromResult<ILynxRemote>(new FakeLynx([Camera1])), () => Now.AddMinutes(1))
+        var result = await new FinishImageExport((_, _, _) => Task.FromResult<ILynxRemote>(new FakeLynx(Results, [Camera1])), () => Now.AddMinutes(1))
             .RunAsync(LifPath, EventPath, "38D", Settings(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(SKBitmap.Decode(Path.Combine(Output, "38D-cam1.jpg")));
@@ -252,8 +272,8 @@ public class FinishImageExportTests : IDisposable
     [Fact]
     public async Task Two_exports_in_the_same_second_get_their_own_folders()
     {
-        var first = await Run(new FakeLynx([Camera1]), delete: _ => throw new IOException("locked"));
-        var second = await Run(new FakeLynx([Camera1]), delete: _ => throw new IOException("locked"));
+        var first = await Run(new FakeLynx(Results, [Camera1]), delete: _ => throw new IOException("locked"));
+        var second = await Run(new FakeLynx(Results, [Camera1]), delete: _ => throw new IOException("locked"));
 
         Assert.Equal(ExportFolder + "-2", second.ExportFolder);
         Assert.True(Directory.Exists(first.ExportFolder));
@@ -264,7 +284,7 @@ public class FinishImageExportTests : IDisposable
     {
         var steps = new List<ExportProgress>();
 
-        await Export(new FakeLynx([Camera1, Camera2])).RunAsync(LifPath, EventPath, "38D", Settings(), new SyncProgress(steps.Add), TestContext.Current.CancellationToken);
+        await Export(new FakeLynx(Results, [Camera1, Camera2])).RunAsync(LifPath, EventPath, "38D", Settings(), new SyncProgress(steps.Add), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [

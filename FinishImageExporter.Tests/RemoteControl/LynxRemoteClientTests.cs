@@ -8,13 +8,17 @@ namespace FinishImageExporter.Tests.RemoteControl;
 /// <summary>The client against a fake FinishLynx: a TCP server that echoes each command and replies from a script.</summary>
 public class LynxRemoteClientTests
 {
-    /// <summary>A fake FinishLynx that answers one connection. For each line received, <paramref name="reply"/> gives what to send back.</summary>
+    /// <summary>
+    /// A fake FinishLynx that answers one connection. For each packet received, <paramref name="reply"/> gives what to send back.
+    /// As the real one: a packet ends at CR, and an LF on its own is an empty packet, which runs the last packet again.
+    /// With <paramref name="needsLineFeed"/>, a packet ends only at LF.
+    /// </summary>
     private sealed class FakeServer : IAsyncDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly Task _serving;
 
-        public FakeServer(Func<string, IEnumerable<string>?> reply, string banner = "")
+        public FakeServer(Func<string, IEnumerable<string>?> reply, string banner = "", bool needsLineFeed = false)
         {
             _listener.Start();
             _serving = Task.Run(async () =>
@@ -27,17 +31,26 @@ public class LynxRemoteClientTests
                 }
 
                 var line = new StringBuilder();
+                var last = "";
                 var buffer = new byte[1];
                 while (await stream.ReadAsync(buffer) == 1)
                 {
-                    line.Append((char)buffer[0]);
-                    if (!line.ToString().EndsWith("\r\n", StringComparison.Ordinal))
+                    var c = (char)buffer[0];
+                    var ends = needsLineFeed ? c == '\n' : c is '\r' or '\n';
+                    if (!ends)
                     {
+                        if (c != '\r')
+                        {
+                            line.Append(c);
+                        }
+
                         continue;
                     }
 
-                    var command = line.ToString()[..^2];
+                    // An empty packet runs the last one again.
+                    var command = line.Length > 0 ? line.ToString() : last;
                     line.Clear();
+                    last = command;
                     Received.Add(command);
                     var chunks = reply(command);
                     if (chunks is null)
@@ -77,6 +90,42 @@ public class LynxRemoteClientTests
 
     private static Task<LynxRemoteClient> Connect(FakeServer server, double commandTimeoutSeconds = 5) =>
         LynxRemoteClient.ConnectAsync("127.0.0.1", server.Port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(commandTimeoutSeconds), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task A_command_ends_with_cr_alone_so_finishlynx_runs_it_once()
+    {
+        await using var server = new FakeServer(command => [command + "\r\nReply=Ok;\r\n"]);
+        await using var client = await Connect(server);
+
+        await client.SendAsync("Command=EventOpen;File=a.evn;", TestContext.Current.CancellationToken);
+        await client.SendAsync("Command=ImageGetInfo;Window=1;", TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Command=EventOpen;File=a.evn;", "Command=ImageGetInfo;Window=1;"], server.Received);
+    }
+
+    [Fact]
+    public async Task Without_an_echo_after_cr_the_lf_is_sent_and_every_later_command_ends_with_cr_lf()
+    {
+        var wait = LynxRemoteClient.EchoWait;
+        LynxRemoteClient.EchoWait = TimeSpan.FromMilliseconds(200);
+        try
+        {
+            await using var server = new FakeServer(command => [command + "\r\nReply=Ok;N=" + command[^2] + ";\r\n"], needsLineFeed: true);
+            var log = new RemoteLog();
+            await using var client = await LynxRemoteClient.ConnectAsync("127.0.0.1", server.Port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken, log);
+
+            var first = await client.SendAsync("Command=A;", TestContext.Current.CancellationToken);
+            var second = await client.SendAsync("Command=B;", TestContext.Current.CancellationToken);
+
+            Assert.Equal(("A", "B"), (first["N"], second["N"]));
+            Assert.Equal(["Command=A;", "Command=B;"], server.Received);
+            Assert.Contains("> Command=B;\\r\\n", log.ToString());
+        }
+        finally
+        {
+            LynxRemoteClient.EchoWait = wait;
+        }
+    }
 
     [Fact]
     public async Task Skips_the_echo_and_reads_the_reply_in_one_packet()
@@ -152,7 +201,7 @@ public class LynxRemoteClientTests
         await client.SendAsync("Command=A;", TestContext.Current.CancellationToken);
 
         var text = log.ToString();
-        Assert.Contains("> Command=A;\\r\\n", text);
+        Assert.Contains("> Command=A;\\r\n", text);
         Assert.Contains("< Reply=Ok;\\r\\n", text);
         Assert.Contains("# Reply: Reply=Ok;", text);
     }
