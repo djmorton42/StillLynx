@@ -43,6 +43,8 @@ public class FinishImageExportTests : IDisposable
 
     private string Temporary => Path.Combine(_root.Path, "tmp");
 
+    private string Logs => Path.Combine(_root.Path, "logs");
+
     private string LifPath => Path.Combine(Results, "38D-1-01.lif");
 
     private string EventPath => Path.Combine(Events, EventName + ".evn");
@@ -56,7 +58,7 @@ public class FinishImageExportTests : IDisposable
     private static FakeWindow Camera2 => FakeWindow.Linear(1200, 48, 1600, TimeSpan.FromSeconds(167.7));
 
     private ExportSettings Settings(string forLynx = "") =>
-        new(Output, Results, Temporary, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { CopyRetryDelay = TimeSpan.Zero };
+        new(Output, Results, Temporary, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { CopyRetryDelay = TimeSpan.Zero, LogFolder = Logs };
 
     private static FinishImageExport Export(ILynxRemote lynx, Action<string>? delete = null) =>
         new((_, _, _) => Task.FromResult(lynx), () => Now, delete);
@@ -202,15 +204,15 @@ public class FinishImageExportTests : IDisposable
         Assert.Equal(ExportFailure.OpenEvent, e.Failure);
         Assert.Equal(ExportFolder, e.ExportFolder);
         Assert.True(Directory.Exists(ExportFolder));
-        Assert.Contains("Export stopped (OpenEvent)", File.ReadAllText(Path.Combine(ExportFolder, FinishImageExport.LogFileName)));
+        Assert.Contains("Export stopped (OpenEvent)", File.ReadAllText(Path.Combine(Logs, "38D-20261217-101500.log")));
     }
 
     [Fact]
     public async Task No_log_is_written_when_the_setting_is_off()
     {
-        await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { FailOn = "Command=EventOpen;" }, Settings() with { WriteLog = false }));
+        await Assert.ThrowsAsync<ExportException>(() => Run(new FakeLynx(Results, [Camera1]) { FailOn = "Command=EventOpen;" }, Settings() with { LogFolder = null }));
 
-        Assert.False(File.Exists(Path.Combine(ExportFolder, FinishImageExport.LogFileName)));
+        Assert.False(Directory.Exists(Logs));
     }
 
     [Fact]

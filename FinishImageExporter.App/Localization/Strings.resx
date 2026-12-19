@@ -77,9 +77,14 @@
   <data name="ErrorWriteImage" xml:space="preserve"><value>Could not write the image of camera {0}.</value></data>
   <data name="ErrorUnexpected" xml:space="preserve"><value>The export stopped.</value></data>
   <data name="ErrorCopyKept" xml:space="preserve"><value>The copy is kept in {0}.</value></data>
-  <data name="ErrorCopyAndLogKept" xml:space="preserve"><value>The copy and a log of the commands (remote-control.log) are kept in {0}.</value></data>
+  <data name="ErrorSeeLog" xml:space="preserve"><value>The Log tab shows the commands sent to FinishLynx and its replies.</value></data>
+  <data name="TabLog" xml:space="preserve"><value>Log</value></data>
+  <data name="LogNone" xml:space="preserve"><value>No log yet. Each export of this race writes one.</value></data>
+  <data name="LogOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="LogOpenHelp" xml:space="preserve"><value>Opens the log in the usual text editor.</value></data>
+  <data name="LogOpenFolder" xml:space="preserve"><value>Open Log Folder</value></data>
   <data name="SettingsWriteLog" xml:space="preserve"><value>_Write a log of the commands</value></data>
-  <data name="SettingsWriteLogHelp" xml:space="preserve"><value>Each export writes remote-control.log to its temporary folder, with every command and reply. For diagnosis. It is deleted with the folder at the next export.</value></data>
+  <data name="SettingsWriteLogHelp" xml:space="preserve"><value>Each export writes a log of every command sent to FinishLynx and every reply. The Log tab of a race shows them. The newest 200 are kept.</value></data>
   <data name="ImageCamera" xml:space="preserve"><value>Camera {0}</value></data>
   <data name="ImageExported" xml:space="preserve"><value>Exported {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>No time</value></data>

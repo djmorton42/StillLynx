@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FinishImageExporter.App.ViewModels"
         xmlns:views="using:FinishImageExporter.App.Views"
+        xmlns:core="using:FinishImageExporter.Core.Export"
         x:Class="FinishImageExporter.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding L[AppTitle]}"
@@ -320,6 +321,37 @@
                                                 <TextBlock Name="ImageError" Classes="emptyHint" Foreground="White" Text="{Binding L[ImageUnreadable]}" IsVisible="False" />
                                             </Panel>
                                         </Border>
+                                    </Panel>
+                                </DockPanel>
+                            </TabItem>
+                            <!-- The remote-control logs of the race's exports, newest first. A failed export shows this tab. -->
+                            <TabItem>
+                                <TabItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding L[TabLog]}" VerticalAlignment="Center" />
+                                        <Border Classes="badge"><TextBlock Text="{Binding SelectedRace.LogCount, FallbackValue=0}" /></Border>
+                                    </StackPanel>
+                                </TabItem.Header>
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="8">
+                                        <ComboBox ItemsSource="{Binding SelectedRace.Logs, FallbackValue={x:Null}}" SelectedItem="{Binding SelectedLog}" MinWidth="220"
+                                                  IsVisible="{Binding SelectedRace.LogCount, FallbackValue=False}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="core:ExportLog">
+                                                    <TextBlock Text="{Binding Time, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="2" Content="{Binding L[LogOpen]}" Command="{Binding OpenLogCommand}" ToolTip.Tip="{Binding L[LogOpenHelp]}" />
+                                        <Button Grid.Column="3" Content="{Binding L[LogOpenFolder]}" Command="{Binding OpenLogFolderCommand}" />
+                                    </Grid>
+                                    <Panel>
+                                        <TextBlock Classes="emptyHint" Text="{Binding L[LogNone]}"
+                                                   IsVisible="{Binding !SelectedRace.LogCount, FallbackValue=False}" />
+                                        <TextBox Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                                 FontFamily="Consolas,Menlo,monospace" FontSize="12" BorderThickness="0" CornerRadius="0"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                 IsVisible="{Binding SelectedRace.LogCount, FallbackValue=False}" />
                                     </Panel>
                                 </DockPanel>
                             </TabItem>

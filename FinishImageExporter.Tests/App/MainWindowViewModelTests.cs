@@ -30,7 +30,7 @@ public class MainWindowViewModelTests : IDisposable
             });
         }
 
-        return new MainWindowViewModel(new Localizer(), _dialogs, store, export);
+        return new MainWindowViewModel(new Localizer(), _dialogs, store, export) { LogFolder = Path.Combine(_root.Path, "logs") };
     }
 
     /// <summary>A race file written a minute ago, so the scanner reads it at once.</summary>
@@ -134,6 +134,30 @@ public class MainWindowViewModelTests : IDisposable
         await viewModel.RefreshAsync();
         Assert.NotSame(shown, viewModel.SelectedImage);
         Assert.Equal(image, viewModel.SelectedImage?.Path);
+    }
+
+    [Fact]
+    public async Task A_failed_export_shows_its_log_and_each_race_lists_its_own_logs()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n1,28,4,A,B,C,2:46.500,,\r\n");
+        WriteRace("38C-1-01.lif", "38C,1,1,Semi\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Semi (38D-1-1).evn"), "event");
+        var lynx = new FakeLynx(Folder("lynx"), [FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]) { FailOn = "Command=EventOpen;" };
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
+        await viewModel.RefreshAsync();
+        viewModel.SelectedRace = viewModel.Races.Single(row => row.RaceNumber == "38D");
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, viewModel.DetailTab);
+        Assert.Single(viewModel.SelectedRace.Logs);
+        Assert.Same(viewModel.SelectedRace.Logs[0], viewModel.SelectedLog);
+        Assert.Contains("Export stopped (OpenEvent)", viewModel.LogText);
+        Assert.Contains("The Log tab shows", viewModel.Message);
+
+        viewModel.SelectedRace = viewModel.Races.Single(row => row.RaceNumber == "38C");
+        Assert.Null(viewModel.SelectedLog);
+        Assert.Equal("", viewModel.LogText);
     }
 
     [Fact]

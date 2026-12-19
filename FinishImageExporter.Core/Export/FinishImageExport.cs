@@ -29,7 +29,6 @@ public sealed class FinishImageExport(
         async (timeout, log, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken, log).ConfigureAwait(false);
 
     /// <summary>The log of the remote-control connection in each export folder.</summary>
-    public const string LogFileName = "remote-control.log";
 
     /// <param name="lifFile">The <c>.lif</c> of the race in the results folder.</param>
     /// <param name="eventFile">The <c>.evn</c> of the race in the events folder.</param>
@@ -51,6 +50,7 @@ public sealed class FinishImageExport(
         }
 
         var log = new RemoteLog();
+        log.Note($"Export of race {raceNumber}: {lifFile}, {eventFile}");
         try
         {
             return await RunInFolderAsync(folder, lifFile, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
@@ -63,9 +63,19 @@ public sealed class FinishImageExport(
         finally
         {
             DeleteStrayExports(settings.LynxOutputFolder, folder, log);
-            if (settings.WriteLog)
+            if (settings.LogFolder is { } logFolder)
             {
-                log.TryWriteTo(Path.Combine(folder, LogFileName));
+                try
+                {
+                    Directory.CreateDirectory(logFolder);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                {
+                    // TryWriteTo fails too, and a log must not stop the export.
+                }
+
+                log.TryWriteTo(ExportLogs.PathFor(logFolder, folder));
+                ExportLogs.Prune(logFolder);
             }
         }
     }

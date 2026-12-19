@@ -66,6 +66,57 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     public partial int DetailTab { get; set; }
 
+    /// <summary>Where the export logs go. Tests set their own.</summary>
+    public string LogFolder { get; init; } = ExportLogs.Default;
+
+    /// <summary>The log shown in the Log tab: one of the selected race, or null.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenLogCommand))]
+    public partial ExportLog? SelectedLog { get; set; }
+
+    /// <summary>The text of <see cref="SelectedLog"/>.</summary>
+    [ObservableProperty]
+    public partial string LogText { get; private set; } = "";
+
+    partial void OnSelectedLogChanged(ExportLog? value)
+    {
+        try
+        {
+            LogText = value is null ? "" : File.ReadAllText(value.Path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogText = e.Message;
+        }
+    }
+
+    /// <summary>Shows the newest log of the selected race, unless the one shown is still in its list (and unchanged).</summary>
+    private void ShowLog(bool newest)
+    {
+        var logs = SelectedRace?.Logs ?? [];
+        SelectedLog = !newest && SelectedLog is { } shown && logs.Contains(shown) ? logs.First(log => log == shown) : logs.FirstOrDefault();
+    }
+
+    private bool CanOpenLog() => SelectedLog is not null;
+
+    /// <summary>Opens the shown log in the usual text editor.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenLog))]
+    private void OpenLog()
+    {
+        if (SelectedLog is { } log && File.Exists(log.Path))
+        {
+            _dialogs.Open(log.Path);
+        }
+    }
+
+    /// <summary>Opens the folder of the logs.</summary>
+    [RelayCommand]
+    private void OpenLogFolder()
+    {
+        Directory.CreateDirectory(LogFolder);
+        _dialogs.Open(LogFolder);
+    }
+
     /// <summary>The image shown in the Images tab: a camera of the selected race, or null.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenImageCommand))]
@@ -88,6 +139,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         ShowCamera(SelectedImage?.Camera);
+        ShowLog(newest: true);
     }
 
     private void OnSelectedRaceImagesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -95,6 +147,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (e.PropertyName == nameof(RaceRow.Images))
         {
             ShowCamera(SelectedImage?.Camera);
+        }
+        else if (e.PropertyName == nameof(RaceRow.Logs))
+        {
+            // A new log of this race: it is the newest, so show it.
+            ShowLog(newest: true);
         }
     }
 
@@ -226,6 +283,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var scanner = _scanner;
             var eventsFolder = Preferences.EventsFolder;
             var outputFolder = Preferences.OutputFolder;
+            var logFolder = LogFolder;
             var rows = await Task.Run(() =>
             {
                 var races = scanner.Scan(DateTime.UtcNow);
@@ -240,8 +298,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 }
 
                 var images = ImagesIn(outputFolder);
+                var logs = ExportLogs.List(logFolder);
                 return races.Select(race => (Race: race, Event: EventFiles.Find(events, race),
-                    Images: images.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[])).ToList();
+                    Images: images.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[],
+                    Logs: logs.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var raceLogs) ? raceLogs : (IReadOnlyList<ExportLog>)[])).ToList();
             });
             SyncRaces(rows);
         }
@@ -263,11 +323,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task Export()
     {
-        if (SelectedRace is { } row && await ExportRowAsync(row, automatic: false) && SelectedRace == row)
+        if (SelectedRace is not { } row)
+        {
+            return;
+        }
+
+        var exported = await ExportRowAsync(row, automatic: false);
+        if (SelectedRace != row)
+        {
+            return;
+        }
+
+        if (exported)
         {
             // Show the new images.
             ShowCamera(1);
             DetailTab = 1;
+        }
+        else if (row.Logs.Count > 0 && Preferences.WriteLog)
+        {
+            // Show what FinishLynx was sent and replied.
+            ShowLog(newest: true);
+            DetailTab = 2;
         }
     }
 
@@ -335,7 +412,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Settings.EffectiveTemporaryFolderForLynx,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline, Preferences.SplitColour))
         {
-            WriteLog = Preferences.WriteLog,
+            LogFolder = Preferences.WriteLog ? LogFolder : null,
             FinishLabel = Preferences.FinishLabel,
             ShowSplits = Preferences.ShowSplits,
             SplitLabel = Preferences.SplitLabel,
@@ -373,7 +450,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (ExportException e)
         {
-            Finish(() => ShowError((automatic ? L.Format("AutoExportFailed", raceNumber) + " " : "") + ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format(Preferences.WriteLog ? "ErrorCopyAndLogKept" : "ErrorCopyKept", folder) : "")));
+            Finish(() => ShowError((automatic ? L.Format("AutoExportFailed", raceNumber) + " " : "") + ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) + (Preferences.WriteLog ? " " + L["ErrorSeeLog"] : "") : "")));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -509,13 +586,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Makes the race list the same as <paramref name="races"/>, in its order. A row that stays keeps its object, so the selection stays.</summary>
-    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, IReadOnlyList<ExportedImage> Images)> races)
+    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, IReadOnlyList<ExportedImage> Images, IReadOnlyList<ExportLog> Logs)> races)
     {
         var existing = Races.ToDictionary(row => row.LifPath, StringComparer.Ordinal);
         var folder = Preferences.ResultsFolder;
         for (var i = 0; i < races.Count; i++)
         {
-            var (race, eventFile, images) = races[i];
+            var (race, eventFile, images, logs) = races[i];
             var path = Path.Combine(folder, race.FileName);
             if (!existing.TryGetValue(path, out var row))
             {
@@ -528,7 +605,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Races.Move(index, i);
             }
 
-            row.Update(race, eventFile, images);
+            row.Update(race, eventFile, images, logs);
         }
 
         while (Races.Count > races.Count)

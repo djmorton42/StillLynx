@@ -1,3 +1,4 @@
+using FinishImageExporter.Core.Export;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FinishImageExporter.App.Localization;
 using FinishImageExporter.Core.Lynx;
@@ -28,6 +29,13 @@ public sealed partial class RaceRow(Localizer localizer, string lifPath) : Obser
 
     public int ImageCount => Images.Count;
 
+    /// <summary>The logs of the race's exports, newest first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LogCount))]
+    public partial IReadOnlyList<ExportLog> Logs { get; private set; } = [];
+
+    public int LogCount => Logs.Count;
+
     public string RaceNumber => Race.RaceNumber.Length > 0 ? Race.RaceNumber : Path.GetFileName(LifPath);
 
     public string EventName => Race.EventName;
@@ -49,8 +57,13 @@ public sealed partial class RaceRow(Localizer localizer, string lifPath) : Obser
 
     public IReadOnlyList<ResultRow> Results => [.. Race.Results.Select(result => new ResultRow(result))];
 
-    public void Update(LifRace race, EventFileMatch eventFile, IReadOnlyList<ExportedImage> images)
+    public void Update(LifRace race, EventFileMatch eventFile, IReadOnlyList<ExportedImage> images, IReadOnlyList<ExportLog> logs)
     {
+        if (!logs.SequenceEqual(Logs))
+        {
+            Logs = logs;
+        }
+
         Race = race;
         EventFile = eventFile;
         // A new list only when an image changed. Reason: the viewer loads the image again on a change.

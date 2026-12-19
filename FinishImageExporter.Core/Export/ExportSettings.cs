@@ -27,8 +27,8 @@ public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder
     /// <summary>The label of a split line: a <see cref="Core.Render.LabelTemplate"/>.</summary>
     public string SplitLabel { get; init; } = Core.Render.LabelTemplate.DefaultSplit;
 
-    /// <summary>True: write <c>remote-control.log</c> (every command and the raw replies) to the export folder.</summary>
-    public bool WriteLog { get; init; } = true;
+    /// <summary>Where the remote-control log of the export goes (see <see cref="ExportLogs"/>), or null for no log.</summary>
+    public string? LogFolder { get; init; }
 
     /// <summary>The texts on the image.</summary>
     public ExportTexts Texts { get; init; } = new();
