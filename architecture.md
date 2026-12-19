@@ -156,7 +156,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 
 - `TcpClient`; one connection per export, closed at the end.
 - `SendAsync(command)`: writes `command + "\r"` (ASCII; CR alone, see "Line end"); reads lines until a `Reply=` after the echo of the command. A reply before the echo is left over from an earlier command and is skipped. Timeout 30 s per command.
-- Each export logs the connection to `remote-control.log` in its folder: commands, raw data received, replies, skipped lines.
+- Each export logs the connection (commands, raw data received, replies, skipped lines) to `<export folder name>.log` in the log folder (see Settings).
 - One command at a time. Reason: the protocol has no request IDs.
 - Reply: `Ok`, `Error` or `Unknown`, and the `Name=Value` pairs. `Error` and `Unknown` throw `LynxRemoteException` with the command.
 - Only a value with `;` is quoted (`File="...";`). A quoted path made FinishLynx fail to open the file (check 1).
