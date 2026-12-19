@@ -58,6 +58,10 @@
   <data name="ProgressCamera" xml:space="preserve"><value>Caméra {0} sur {1}…</value></data>
   <data name="ProgressCleaningUp" xml:space="preserve"><value>Nettoyage…</value></data>
   <data name="ExportDone" xml:space="preserve"><value>Course {0} exportée dans {1}.</value></data>
+  <data name="AutoExportDone" xml:space="preserve"><value>Course {0} exportée automatiquement dans {1}.</value></data>
+  <data name="AutoExportFailed" xml:space="preserve"><value>L'exportation automatique de la course {0} a échoué. Elle sera refaite quand son .lif changera.</value></data>
+  <data name="AutoExport" xml:space="preserve"><value>Exportation auto</value></data>
+  <data name="AutoExportHelp" xml:space="preserve"><value>Exporte chaque course dont le .lif est nouveau ou modifié (une fois stable) et qui a un fichier d'épreuve. À utiliser seulement si personne n'utilise le FinishLynx de rendu : chaque exportation y ouvre une course. Désactivée à chaque démarrage.</value></data>
   <data name="ExportOpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
   <data name="NoteNotInImage" xml:space="preserve"><value>La caméra {0} ne montre pas {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>Sur la caméra {0}, la ligne de {1} est approximative (trou de capture, ligne pointillée).</value></data>
@@ -114,7 +118,29 @@
   <data name="SettingsFull" xml:space="preserve"><value>Image _complète</value></data>
   <data name="SettingsMargin" xml:space="preserve"><value>_Marge (pixels)</value></data>
   <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels conservés de chaque côté de la première et de la dernière ligne d'arrivée.</value></data>
-  <data name="SettingsLineColour" xml:space="preserve"><value>_Couleur de la ligne</value></data>
+  <data name="SettingsLineColour" xml:space="preserve"><value>Couleur de la ligne d'_arrivée</value></data>
+  <data name="SettingsShowSplits" xml:space="preserve"><value>Ligne au dernier temps de _passage</value></data>
+  <data name="SettingsShowSplitsHelp" xml:space="preserve"><value>Une deuxième ligne au dernier temps de passage de chaque patineur dans le .lif, si ce temps est sur l'image. Son étiquette va au bas de l'image.</value></data>
+  <data name="SettingsSplitColour" xml:space="preserve"><value>Couleur de la ligne de passage</value></data>
+  <data name="SettingsLabels" xml:space="preserve"><value>Étiquettes</value></data>
+  <data name="SettingsTabLynx" xml:space="preserve"><value>FinishLynx</value></data>
+  <data name="SettingsLabelsHelp" xml:space="preserve"><value>Le texte sur chaque ligne. Un champ entre accolades, comme {lane}, est remplacé par la valeur du patineur. Le reste du texte reste tel quel.</value></data>
+  <data name="SettingsFinishLabel" xml:space="preserve"><value>Étiquette d'a_rrivée</value></data>
+  <data name="SettingsSplitLabel" xml:space="preserve"><value>Étiquette de pa_ssage</value></data>
+  <data name="SettingsInsertField" xml:space="preserve"><value>Insérer un champ</value></data>
+  <data name="SettingsLabelPreview" xml:space="preserve"><value>Exemple : {0}</value></data>
+  <data name="SettingsResetLabels" xml:space="preserve"><value>Étiquettes par défaut</value></data>
+  <data name="Field_skater" xml:space="preserve"><value>Couloir en L4 (ou ID en #28 sans couloir)</value></data>
+  <data name="Field_lane" xml:space="preserve"><value>Couloir</value></data>
+  <data name="Field_place" xml:space="preserve"><value>Rang</value></data>
+  <data name="Field_id" xml:space="preserve"><value>ID</value></data>
+  <data name="Field_last" xml:space="preserve"><value>Nom</value></data>
+  <data name="Field_first" xml:space="preserve"><value>Prénom</value></data>
+  <data name="Field_affiliation" xml:space="preserve"><value>Affiliation</value></data>
+  <data name="Field_time" xml:space="preserve"><value>Temps d'arrivée</value></data>
+  <data name="Field_delta" xml:space="preserve"><value>Écart (temps derrière le patineur précédent)</value></data>
+  <data name="Field_split" xml:space="preserve"><value>Dernier temps de passage</value></data>
+  <data name="Field_lap" xml:space="preserve"><value>Temps du dernier tour</value></data>
   <data name="SettingsLineColourHelp" xml:space="preserve"><value>Une couleur en #RRGGBB, ou cliquez sur une pastille.</value></data>
   <data name="LineColourInvalid" xml:space="preserve"><value>La couleur compte six chiffres hexadécimaux, par exemple #FFE000.</value></data>
   <data name="SettingsLineOutline" xml:space="preserve"><value>C_ontour foncé de chaque côté de la ligne</value></data>

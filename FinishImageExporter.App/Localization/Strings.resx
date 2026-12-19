@@ -58,6 +58,10 @@
   <data name="ProgressCamera" xml:space="preserve"><value>Camera {0} of {1}…</value></data>
   <data name="ProgressCleaningUp" xml:space="preserve"><value>Cleaning up…</value></data>
   <data name="ExportDone" xml:space="preserve"><value>Race {0} exported to {1}.</value></data>
+  <data name="AutoExportDone" xml:space="preserve"><value>Race {0} exported automatically to {1}.</value></data>
+  <data name="AutoExportFailed" xml:space="preserve"><value>Automatic export of race {0} failed; it is tried again when its .lif changes.</value></data>
+  <data name="AutoExport" xml:space="preserve"><value>Auto-export</value></data>
+  <data name="AutoExportHelp" xml:space="preserve"><value>Exports each race whose .lif is new or changed (once it has settled) and has an event file. Use it only when nobody uses the render FinishLynx: each export opens a race in it. Off each time the app starts.</value></data>
   <data name="ExportOpenFolder" xml:space="preserve"><value>Open Folder</value></data>
   <data name="NoteNotInImage" xml:space="preserve"><value>Camera {0} does not show {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>On camera {0}, the line of {1} is approximate (capture gap, dashed line).</value></data>
@@ -114,7 +118,29 @@
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>
   <data name="SettingsMargin" xml:space="preserve"><value>_Margin (pixels)</value></data>
   <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels kept on each side of the first and last finish lines.</value></data>
-  <data name="SettingsLineColour" xml:space="preserve"><value>_Line colour</value></data>
+  <data name="SettingsLineColour" xml:space="preserve"><value>_Finish line colour</value></data>
+  <data name="SettingsShowSplits" xml:space="preserve"><value>Line at the last _split</value></data>
+  <data name="SettingsShowSplitsHelp" xml:space="preserve"><value>A second line at each skater's last split in the .lif, when that time is on the image. Its label goes along the bottom of the image.</value></data>
+  <data name="SettingsSplitColour" xml:space="preserve"><value>Split line colour</value></data>
+  <data name="SettingsLabels" xml:space="preserve"><value>Labels</value></data>
+  <data name="SettingsTabLynx" xml:space="preserve"><value>FinishLynx</value></data>
+  <data name="SettingsLabelsHelp" xml:space="preserve"><value>The text on each line. A field in braces, such as {lane}, is replaced by the skater's value; other text stays as typed.</value></data>
+  <data name="SettingsFinishLabel" xml:space="preserve"><value>Fi_nish label</value></data>
+  <data name="SettingsSplitLabel" xml:space="preserve"><value>Sp_lit label</value></data>
+  <data name="SettingsInsertField" xml:space="preserve"><value>Insert field</value></data>
+  <data name="SettingsLabelPreview" xml:space="preserve"><value>Example: {0}</value></data>
+  <data name="SettingsResetLabels" xml:space="preserve"><value>Default labels</value></data>
+  <data name="Field_skater" xml:space="preserve"><value>Lane as L4 (or ID as #28 without a lane)</value></data>
+  <data name="Field_lane" xml:space="preserve"><value>Lane</value></data>
+  <data name="Field_place" xml:space="preserve"><value>Place</value></data>
+  <data name="Field_id" xml:space="preserve"><value>ID</value></data>
+  <data name="Field_last" xml:space="preserve"><value>Last name</value></data>
+  <data name="Field_first" xml:space="preserve"><value>First name</value></data>
+  <data name="Field_affiliation" xml:space="preserve"><value>Affiliation</value></data>
+  <data name="Field_time" xml:space="preserve"><value>Finish time</value></data>
+  <data name="Field_delta" xml:space="preserve"><value>Delta (time behind the skater before)</value></data>
+  <data name="Field_split" xml:space="preserve"><value>Last split time</value></data>
+  <data name="Field_lap" xml:space="preserve"><value>Last lap time</value></data>
   <data name="SettingsLineColourHelp" xml:space="preserve"><value>A colour as #RRGGBB, or click a swatch.</value></data>
   <data name="LineColourInvalid" xml:space="preserve"><value>The colour is six hexadecimal digits, for example #FFE000.</value></data>
   <data name="SettingsLineOutline" xml:space="preserve"><value>Dark _outline on each side of the line</value></data>

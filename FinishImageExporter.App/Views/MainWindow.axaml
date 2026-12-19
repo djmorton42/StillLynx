@@ -22,6 +22,14 @@
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
             <Setter Property="BorderThickness" Value="3,0,0,0" />
         </Style>
+        <Style Selector="Border.autoExport">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.autoExport.on">
+            <Setter Property="Background" Value="{StaticResource SuccessBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource SuccessTextBrush}" />
+        </Style>
         <Style Selector="Border.badge">
             <Setter Property="CornerRadius" Value="9" />
             <Setter Property="Padding" Value="6,0" />
@@ -116,6 +124,7 @@
             <MenuItem Header="{Binding L[MenuFile]}">
                 <MenuItem Name="ExportMenu" Header="{Binding L[MenuExport]}" Command="{Binding ExportCommand}" />
                 <MenuItem Name="RefreshMenu" Header="{Binding L[MenuRefresh]}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+                <MenuItem Header="{Binding L[AutoExport]}" ToggleType="CheckBox" IsChecked="{Binding AutoExport}" />
                 <MenuItem Header="{Binding L[MenuSettings]}" Command="{Binding OpenSettingsCommand}" />
                 <Separator />
                 <MenuItem Header="{Binding L[MenuExit]}" Click="OnExitClick" />
@@ -146,6 +155,12 @@
                         <TextBlock Text="{Binding L[MenuRefresh], Converter={x:Static views:Converters.NoAccessKey}}" />
                     </StackPanel>
                 </Button>
+                <!-- Auto-export: off at each start. Green while on, so it is clear that the app drives the render FinishLynx. -->
+                <Border DockPanel.Dock="Right" Margin="0,0,16,0" Padding="10,0,4,0" CornerRadius="6" Classes="autoExport"
+                        Classes.on="{Binding AutoExport}" ToolTip.Tip="{Binding L[AutoExportHelp]}">
+                    <ToggleSwitch Name="AutoExportSwitch" IsChecked="{Binding AutoExport}" OnContent="{Binding L[AutoExport]}" OffContent="{Binding L[AutoExport]}"
+                                  VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Image Source="avares://FinishImageExporter/Assets/icon-256.png" Width="28" Height="28" />
                     <TextBlock Text="{Binding L[AppTitle]}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" VerticalAlignment="Center" />

@@ -37,12 +37,43 @@ public sealed record LifResult(string Place, string Id, int? Lane, string LastNa
 
     /// <summary>The time, or null if there is none. Reason: sorting.</summary>
     public TimeSpan? TimeValue => LifFile.ParseTime(Time);
+
+    /// <summary>The splits (field 11), in order: <c>15.933 (15.933),28.563 (12.630),…</c>. Empty if there are none.</summary>
+    public IReadOnlyList<LifSplit> Splits { get; init; } = [];
+
+    /// <summary>Equal results have equal fields and equal splits. Reason: a record compares the split list by reference.</summary>
+    public bool Equals(LifResult? other) =>
+        other is not null && Place == other.Place && Id == other.Id && Lane == other.Lane && LastName == other.LastName && FirstName == other.FirstName
+        && Affiliation == other.Affiliation && Time == other.Time && Delta == other.Delta && Splits.SequenceEqual(other.Splits);
+
+    public override int GetHashCode() => HashCode.Combine(Place, Id, Lane, LastName, FirstName, Affiliation, Time, Delta);
+
+    /// <summary>The last split with a time, or null. Reason: its line shows how far the split timing is from the photo finish.</summary>
+    public LifSplit? LastSplit => Splits.LastOrDefault(split => split.TimeValue is not null);
+}
+
+/// <summary>A split of a result: the time from the start, and the lap time (the time since the split before).</summary>
+public sealed record LifSplit(string Time, string Lap)
+{
+    public TimeSpan? TimeValue => LifFile.ParseTime(Time);
+
+    /// <summary>The splits of a <c>.lif</c> field: items apart by commas, each <c>time (lap)</c> or <c>time</c>.</summary>
+    public static IReadOnlyList<LifSplit> ParseList(string field) =>
+    [
+        .. field.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item =>
+        {
+            var open = item.IndexOf('(', StringComparison.Ordinal);
+            return open < 0
+                ? new LifSplit(item, "")
+                : new LifSplit(item[..open].Trim(), item[(open + 1)..].TrimEnd(')').Trim());
+        }),
+    ];
 }
 
 /// <summary>Reads FinishLynx result files.</summary>
 public static class LifFile
 {
-    /// <summary>Reads the text of a <c>.lif</c> file. The first line is the race. Each other line is a result: place, ID, lane, last name, first name, affiliation, time, license, delta.</summary>
+    /// <summary>Reads the text of a <c>.lif</c> file. The first line is the race. Each other line is a result: place, ID, lane, last name, first name, affiliation, time, license, delta, reaction time, splits.</summary>
     public static LifRace Parse(string fileName, string text)
     {
         var lines = Lines(text).Select(Fields).ToList();
@@ -55,7 +86,10 @@ public static class LifFile
             FirstName: Field(fields, 4),
             Affiliation: Field(fields, 5),
             Time: Field(fields, 6),
-            Delta: Field(fields, 8)));
+            Delta: Field(fields, 8))
+        {
+            Splits = LifSplit.ParseList(Field(fields, 10)),
+        });
         return new LifRace(fileName, Field(header, 0), Field(header, 3), [.. results])
         {
             Round = Number(Field(header, 1)),

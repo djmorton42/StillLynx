@@ -32,7 +32,7 @@ internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> wi
     public bool Disposed { get; private set; }
 
     /// <summary>The command that replies Error, if any.</summary>
-    public string? FailOn { get; init; }
+    public string? FailOn { get; set; }
 
     /// <summary>If true, ImageExport replies Ok but writes no file.</summary>
     public bool WritesNoImage { get; init; }

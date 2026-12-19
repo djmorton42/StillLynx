@@ -95,7 +95,14 @@ public sealed class FinishImageExport(
 
         // 3. The marks come from the copied .lif. Reason: the times and the image then come from the same moment.
         var race = ReadRace(Path.Combine(folder, Path.GetFileName(lifFile)));
-        var marks = race.Finishers.Select(result => (Result: result, Time: result.TimeValue!.Value, Label: Label(result))).ToList();
+        // A finish line for each result with a time; a split line at each last split, if asked. A split not on an image is left out without a note.
+        var marks = race.Finishers
+            .Select(result => (Time: result.TimeValue!.Value, Label: LabelTemplate.Format(settings.FinishLabel, result), Kind: MarkKind.Finish))
+            .Concat(settings.ShowSplits
+                ? race.Finishers.Where(result => result.LastSplit is not null).Select(result =>
+                    (Time: result.LastSplit!.TimeValue!.Value, Label: LabelTemplate.Format(settings.SplitLabel, result, result.LastSplit), Kind: MarkKind.Split))
+                : [])
+            .ToList();
         var noTime = race.Results
             .Where(result => result.TimeValue is null)
             .Select(result => string.Format(CultureInfo.InvariantCulture, settings.Texts.NoTime, result.Place.Length > 0 ? result.Place : settings.Texts.NoPlace, Skater(result)))
@@ -166,7 +173,11 @@ public sealed class FinishImageExport(
             {
                 if (info.FirstTime is { } first && mark.Time < first || info.LastTime is { } last && mark.Time > last)
                 {
-                    notInImage.Add(mark.Label);
+                    if (mark.Kind == MarkKind.Finish)
+                    {
+                        notInImage.Add(mark.Label);
+                    }
+
                     continue;
                 }
 
@@ -174,7 +185,11 @@ public sealed class FinishImageExport(
                 var hash = await Step(ExportFailure.Camera, w, () => remote.GetImageInfoAsync(w, ImageInfoOptions.Hash | ImageInfoOptions.Time, cancellationToken)).ConfigureAwait(false);
                 if (hash.HashX is not { } x || x < 0 || x >= info.Width)
                 {
-                    notInImage.Add(mark.Label);
+                    if (mark.Kind == MarkKind.Finish)
+                    {
+                        notInImage.Add(mark.Label);
+                    }
+
                     continue;
                 }
 
@@ -186,7 +201,7 @@ public sealed class FinishImageExport(
                     approximate.Add(mark.Label);
                 }
 
-                drawn.Add(new FinishMark(x, mark.Label, isApproximate));
+                drawn.Add(new FinishMark(x, mark.Label, isApproximate, mark.Kind));
             }
 
             // ImageExport accepts only a file name: FinishLynx writes it to its output folder, where it writes the .lif files.
@@ -212,7 +227,7 @@ public sealed class FinishImageExport(
             var output = Path.Combine(settings.OutputFolder, $"{TemporaryFolders.SafeName(raceNumber)}-cam{w}.jpg");
             WriteOutput(output, jpeg, w);
             files.Add(output);
-            cameras.Add(new CameraNotes(w, output, drawn.Count, notInImage, approximate));
+            cameras.Add(new CameraNotes(w, output, drawn.Count(mark => mark.Kind == MarkKind.Finish), notInImage, approximate));
         }
 
         // 8. Delete the earlier export folders. Not this one: FinishLynx has it open.
@@ -288,9 +303,6 @@ public sealed class FinishImageExport(
             log.Note("Could not list the FinishLynx output folder: " + e.Message);
         }
     }
-
-    /// <summary>The label of a line: the lane and the time as in the <c>.lif</c>, for example <c>L4  2:47.652</c>.</summary>
-    public static string Label(LifResult result) => $"{Skater(result)}  {result.Time}";
 
     /// <summary>The lane (<c>L4</c>), or the ID if there is no lane (<c>#28</c>).</summary>
     private static string Skater(LifResult result) =>

@@ -172,16 +172,120 @@ public class MainWindowViewModelTests : IDisposable
     {
         var viewModel = NewViewModel();
 
-        viewModel.Settings.LineColourText = "#12345";
-        Assert.NotNull(viewModel.Settings.LineColourError);
+        viewModel.Settings.FinishColour.Text = "#12345";
+        Assert.NotNull(viewModel.Settings.FinishColour.Error);
         Assert.Equal("#FFE000", viewModel.Settings.Preferences.LineColour);
 
-        viewModel.Settings.ChooseLineColourCommand.Execute("#00E5FF");
+        viewModel.Settings.FinishColour.ChooseCommand.Execute("#00E5FF");
+        viewModel.Settings.SplitColour.Text = "ff2020";
         viewModel.Settings.LineOutline = false;
 
-        Assert.Null(viewModel.Settings.LineColourError);
+        Assert.Null(viewModel.Settings.FinishColour.Error);
         var saved = new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load();
-        Assert.Equal(("#00E5FF", false), (saved.LineColour, saved.LineOutline));
+        Assert.Equal(("#00E5FF", "#FF2020", false), (saved.LineColour, saved.SplitColour, saved.LineOutline));
+    }
+
+    [Fact]
+    public void The_label_templates_are_saved_and_previewed_with_a_sample_result()
+    {
+        var viewModel = NewViewModel();
+
+        viewModel.Settings.FinishLabel = "{place}. {last}  {time}";
+        viewModel.Settings.SplitLabel = "{skater} split {split} ({lap})";
+
+        Assert.Equal("Example: 1. WANG  1:45.121", viewModel.Settings.FinishLabelPreview);
+        Assert.Equal("Example: L4 split 1:45.119 (10.310)", viewModel.Settings.SplitLabelPreview);
+        var saved = new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load();
+        Assert.Equal(("{place}. {last}  {time}", "{skater} split {split} ({lap})"), (saved.FinishLabel, saved.SplitLabel));
+
+        viewModel.Settings.ResetLabelsCommand.Execute(null);
+        Assert.Equal(("{skater}  {time}", "{skater}  {split}"), (viewModel.Settings.FinishLabel, viewModel.Settings.SplitLabel));
+    }
+
+    private (MainWindowViewModel ViewModel, FakeLynx Lynx) AutoExportSetup()
+    {
+        WriteRace("38D-1-01.lif", "38D,1,1,Semi\r\n1,28,4,A,B,C,2:46.500,,\r\n");
+        WriteRace("38C-1-01.lif", "38C,1,1,Semi\r\n1,28,4,A,B,C,2:46.500,,\r\n");
+        WriteRace("38B-1-01.lif", "38B,1,1,Semi\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Semi (38D-1-1).evn"), "event");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Semi (38B-1-1).evn"), "event");
+        var lynx = new FakeLynx(Folder("lynx"), [FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
+        return (NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx))), lynx);
+    }
+
+    private int EventOpens(FakeLynx lynx) => lynx.Commands.Count(command => command.StartsWith("Command=EventOpen;", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task Auto_export_is_off_at_start_and_exports_nothing_then()
+    {
+        var (viewModel, lynx) = AutoExportSetup();
+
+        await viewModel.RefreshAsync();
+
+        Assert.False(viewModel.AutoExport);
+        Assert.Equal(0, EventOpens(lynx));
+    }
+
+    [Fact]
+    public async Task Auto_export_exports_each_race_with_an_event_file_and_a_finisher_once_until_its_lif_changes()
+    {
+        var (viewModel, lynx) = AutoExportSetup();
+        await viewModel.RefreshAsync();
+
+        viewModel.AutoExport = true;
+        await viewModel.RefreshAsync();
+
+        // 38D only: 38C has no event file, 38B no finisher.
+        Assert.Equal(1, EventOpens(lynx));
+        Assert.True(File.Exists(Path.Combine(Folder("out"), "38D-cam1.jpg")));
+        Assert.StartsWith("Race 38D exported automatically", viewModel.Message);
+        Assert.Null(viewModel.SelectedRace);
+
+        await viewModel.RefreshAsync();
+        Assert.Equal(1, EventOpens(lynx));
+
+        // A new version of the .lif, newer than the image: exported again once it has settled (unchanged for 2 s).
+        // The image: after the first .lif (1 min ago), before the new one (30 s ago).
+        File.SetLastWriteTimeUtc(Path.Combine(Folder("out"), "38D-cam1.jpg"), DateTime.UtcNow.AddSeconds(-45));
+        var lif = Path.Combine(Folder("lynx"), "38D-1-01.lif");
+        File.WriteAllText(lif, "38D,1,1,Semi\r\n1,28,4,A,B,C,2:46.600,,\r\n");
+        File.SetLastWriteTimeUtc(lif, DateTime.UtcNow.AddSeconds(-30));
+        await viewModel.RefreshAsync();
+        Assert.Equal(1, EventOpens(lynx));
+        await Task.Delay(TimeSpan.FromSeconds(2.2), TestContext.Current.CancellationToken);
+        await viewModel.RefreshAsync();
+        Assert.Equal(2, EventOpens(lynx));
+    }
+
+    [Fact]
+    public async Task A_failed_auto_export_is_tried_again_only_when_the_lif_changes()
+    {
+        var (viewModel, lynx) = AutoExportSetup();
+        lynx.FailOn = "Command=EventOpen;";
+        viewModel.AutoExport = true;
+        await viewModel.RefreshAsync();
+        await viewModel.RefreshAsync();
+
+        Assert.Equal(1, EventOpens(lynx));
+        Assert.Equal(MessageKind.Error, viewModel.MessageKind);
+        Assert.StartsWith("Automatic export of race 38D failed", viewModel.Message);
+
+        // The same .lif written again is no change; a new result is.
+        lynx.FailOn = null;
+        var lif = Path.Combine(Folder("lynx"), "38D-1-01.lif");
+        File.SetLastWriteTimeUtc(lif, DateTime.UtcNow.AddSeconds(-40));
+        await viewModel.RefreshAsync();
+        await Task.Delay(TimeSpan.FromSeconds(2.2), TestContext.Current.CancellationToken);
+        await viewModel.RefreshAsync();
+        Assert.Equal(1, EventOpens(lynx));
+
+        File.WriteAllText(lif, "38D,1,1,Semi\r\n1,28,4,A,B,C,2:46.600,,\r\n");
+        File.SetLastWriteTimeUtc(lif, DateTime.UtcNow.AddSeconds(-30));
+        await viewModel.RefreshAsync();
+        await Task.Delay(TimeSpan.FromSeconds(2.2), TestContext.Current.CancellationToken);
+        await viewModel.RefreshAsync();
+        Assert.Equal(2, EventOpens(lynx));
+        Assert.True(File.Exists(Path.Combine(Folder("out"), "38D-cam1.jpg")));
     }
 
     [Fact]

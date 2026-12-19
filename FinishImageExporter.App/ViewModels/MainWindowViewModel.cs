@@ -33,7 +33,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private readonly Func<UserPreferences, FinishImageExport> _newExport;
     private LifFolderScanner? _scanner;
-    private bool _scanning;
 
     /// <param name="newExport">Makes the export for the current settings. Tests give one with a fake FinishLynx.</param>
     public MainWindowViewModel(Localizer localizer, IDialogs dialogs, UserPreferencesStore store, Func<UserPreferences, FinishImageExport>? newExport = null)
@@ -181,15 +180,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public Task Refresh() => RefreshAsync();
 
-    /// <summary>Reads the results and events folders and updates the race list. The app calls it every 2 s.</summary>
+    /// <summary>Reads the folders and updates the race list, then, with auto-export on, exports what needs it. The app calls it every 2 s.</summary>
     public async Task RefreshAsync()
     {
-        if (_scanning)
+        await ScanAsync();
+        if (AutoExport)
         {
-            return;
+            await RunAutoExportAsync();
         }
+    }
 
-        _scanning = true;
+    private Task? _scan;
+
+    private Task? _autoRun;
+
+    /// <summary>Reads the folders and updates the race list. A call during a scan waits for that scan.</summary>
+    private Task ScanAsync()
+    {
+        lock (_runGate)
+        {
+            return _scan is { IsCompleted: false } running ? running : _scan = ScanCoreAsync();
+        }
+    }
+
+    /// <summary>Makes the check for a running scan or auto-export and its start one step. Reason: without a UI thread (tests), two callers can race.</summary>
+    private readonly Lock _runGate = new();
+
+    private async Task ScanCoreAsync()
+    {
         try
         {
             UpdateFolderWarning();
@@ -234,7 +252,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
-            _scanning = false;
             OnPropertyChanged(nameof(ShowEmptyHint));
         }
     }
@@ -246,17 +263,82 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task Export()
     {
-        if (SelectedRace is not { EventFile.Path: { } eventFile } row)
+        if (SelectedRace is { } row && await ExportRowAsync(row, automatic: false) && SelectedRace == row)
         {
-            return;
+            // Show the new images.
+            ShowCamera(1);
+            DetailTab = 1;
+        }
+    }
+
+    /// <summary>
+    /// True: each settled <c>.lif</c> newer than its race's first image (or with no image) is exported, oldest change first.
+    /// Off at each start. Reason: an export takes over the render FinishLynx, so the operator turns it on only when nobody uses that copy.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool AutoExport { get; set; }
+
+    partial void OnAutoExportChanged(bool value)
+    {
+        _autoFailed.Clear();
+        if (value)
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    /// <summary>The <c>.lif</c> write time of each race whose automatic export failed. Reason: it is tried again only when the file changes.</summary>
+    private readonly Dictionary<string, DateTime> _autoFailed = new(StringComparer.Ordinal);
+
+
+    /// <summary>The next race to export automatically, or null: one with an event file and a finisher whose .lif is newer than its first image.</summary>
+    private RaceRow? NextAutoExport() => Races
+        .Where(row => row.HasEventFile && row.Finishers > 0 && row.Race.WriteTimeUtc is { } lifTime
+            && (row.LastExport is not { } exported || lifTime > exported.ToUniversalTime())
+            && !(_autoFailed.TryGetValue(row.LifPath, out var failed) && failed == lifTime))
+        .OrderBy(row => row.Race.WriteTimeUtc)
+        .FirstOrDefault();
+
+    /// <summary>Exports, one at a time, each race that <see cref="NextAutoExport"/> gives, while auto-export is on. A call during a run waits for that run.</summary>
+    private Task RunAutoExportAsync()
+    {
+        lock (_runGate)
+        {
+            return _autoRun is { IsCompleted: false } running ? running : _autoRun = RunAutoExportCoreAsync();
+        }
+    }
+
+    private async Task RunAutoExportCoreAsync()
+    {
+        {
+            while (AutoExport && !IsExporting && FolderWarning is null && Directory.Exists(Preferences.OutputFolder) && NextAutoExport() is { } row)
+            {
+                var lifTime = row.Race.WriteTimeUtc!.Value;
+                if (!await ExportRowAsync(row, automatic: true))
+                {
+                    _autoFailed[row.LifPath] = lifTime;
+                }
+            }
+        }
+    }
+
+    /// <summary>Exports a race and shows the result. False if it failed. Then reads the folders again, so the race shows its new images.</summary>
+    private async Task<bool> ExportRowAsync(RaceRow row, bool automatic)
+    {
+        if (row.EventFile.Path is not { } eventFile)
+        {
+            return false;
         }
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
         var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
-            new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline))
+            new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline, Preferences.SplitColour))
         {
             WriteLog = Preferences.WriteLog,
+            FinishLabel = Preferences.FinishLabel,
+            ShowSplits = Preferences.ShowSplits,
+            SplitLabel = Preferences.SplitLabel,
             Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
         };
         var exported = false;
@@ -286,29 +368,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var result = await Task.Run(() => _newExport(Preferences).RunAsync(row.LifPath, eventFile, raceNumber, settings, progress));
-            Finish(() => ShowDone(raceNumber, row.Race, result));
+            Finish(() => ShowDone(raceNumber, row.Race, result, automatic));
             exported = true;
         }
         catch (ExportException e)
         {
-            Finish(() => ShowError(ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format(Preferences.WriteLog ? "ErrorCopyAndLogKept" : "ErrorCopyKept", folder) : "")));
+            Finish(() => ShowError((automatic ? L.Format("AutoExportFailed", raceNumber) + " " : "") + ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format(Preferences.WriteLog ? "ErrorCopyAndLogKept" : "ErrorCopyKept", folder) : "")));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            ShowError(L["ErrorUnexpected"] + " " + e.Message);
+            Finish(() => ShowError(L["ErrorUnexpected"] + " " + e.Message));
         }
         finally
         {
             IsExporting = false;
         }
 
-        await RefreshAsync();
-        if (exported && SelectedRace == row)
-        {
-            // Show the new images.
-            ShowCamera(1);
-            DetailTab = 1;
-        }
+        await ScanAsync();
+        return exported;
     }
 
     /// <summary>Deletes the temporary export folders of earlier runs. FinishLynx can have the last one open: it is left for next time.</summary>
@@ -342,7 +419,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _ => L["ProgressCleaningUp"],
     }, hasFolder: false);
 
-    private void ShowDone(string raceNumber, LifRace race, ExportResult result)
+    private void ShowDone(string raceNumber, LifRace race, ExportResult result, bool automatic)
     {
         var notes = new List<string>();
         if (!race.Finishers.Any())
@@ -356,7 +433,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             notes.AddRange(camera.Approximate.Select(label => L.Format("NoteApproximate", camera.Window, label)));
         }
 
-        var text = string.Join(" ", [L.Format("ExportDone", raceNumber, Preferences.OutputFolder), .. notes]);
+        var text = string.Join(" ", [L.Format(automatic ? "AutoExportDone" : "ExportDone", raceNumber, Preferences.OutputFolder), .. notes]);
         ShowMessage(notes.Count == 0 ? MessageKind.Success : MessageKind.Warning, text, hasFolder: true);
     }
 

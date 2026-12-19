@@ -54,6 +54,37 @@ public class FinishImageRendererTests
         Assert.True(without.GetPixel(x + 1, y).Red > 150, "no outline");
     }
 
+    [Fact]
+    public void A_split_line_has_the_split_colour_and_its_label_is_at_the_bottom_of_the_image()
+    {
+        using var image = Image();
+        image.Erase(new SKColor(0xC0, 0xC0, 0xC0));
+        FinishMark[] marks = [new(1000, "L4  2:47.652", false), new(1040, "L4  2:47.690", false, MarkKind.Split)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 100, "#FF0000", Outline: false, SplitColour: "#0000FF"));
+
+        using var result = SKBitmap.Decode(jpeg);
+        var y = layout.ImageTop + image.Height / 2;
+        var finish = result.GetPixel(layout.ImageLeft + 1000 - layout.CropLeft, y);
+        var split = result.GetPixel(layout.ImageLeft + 1040 - layout.CropLeft, y);
+        Assert.True(finish.Red > 200 && finish.Blue < 80, finish.ToString());
+        Assert.True(split.Blue > 200 && split.Red < 80, split.ToString());
+        Assert.True(layout.Labels[0].Top < layout.ImageTop + 20, "finish label at the top");
+        Assert.True(layout.Labels[1].Bottom > layout.ImageTop + image.Height - 20, "split label at the bottom");
+    }
+
+    [Fact]
+    public void The_crop_follows_the_finishes_and_a_split_outside_it_is_not_drawn()
+    {
+        using var image = Image();
+        FinishMark[] marks = [new(1000, "finish", false), new(100, "split", false, MarkKind.Split)];
+
+        var (_, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 100));
+
+        Assert.Equal(900, layout.CropLeft);
+        Assert.Single(layout.Labels);
+    }
+
     [Theory]
     [InlineData("#FFE000", true)]
     [InlineData("ffe000", true)]

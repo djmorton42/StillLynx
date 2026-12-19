@@ -39,6 +39,18 @@ public sealed class UserPreferences
     /// <summary>The colour of the finish lines, as <c>#RRGGBB</c>.</summary>
     public string LineColour { get; set; } = Core.Render.RenderOptions.DefaultLineColour;
 
+    /// <summary>The colour of the split lines, as <c>#RRGGBB</c>.</summary>
+    public string SplitColour { get; set; } = Core.Render.RenderOptions.DefaultSplitColour;
+
+    /// <summary>True: a line at each result's last split too.</summary>
+    public bool ShowSplits { get; set; } = true;
+
+    /// <summary>The template of the finish labels.</summary>
+    public string FinishLabel { get; set; } = Core.Render.LabelTemplate.DefaultFinish;
+
+    /// <summary>The template of the split labels.</summary>
+    public string SplitLabel { get; set; } = Core.Render.LabelTemplate.DefaultSplit;
+
     /// <summary>True: a dark outline on each side of the finish lines.</summary>
     public bool LineOutline { get; set; } = true;
 }

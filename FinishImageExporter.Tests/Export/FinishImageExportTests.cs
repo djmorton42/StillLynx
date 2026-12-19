@@ -64,6 +64,46 @@ public class FinishImageExportTests : IDisposable
     private Task<ExportResult> Run(ILynxRemote lynx, ExportSettings? settings = null, Action<string>? delete = null) =>
         Export(lynx, delete).RunAsync(LifPath, EventPath, "38D", settings ?? Settings(), cancellationToken: TestContext.Current.CancellationToken);
 
+    /// <summary>Lane 4's last split (2:47.650) is on camera 1; lane 1's (2:40.000) is on no camera.</summary>
+    private const string Lif38DSplits =
+        "38D,1,1,\"M 1000 Semi\",,,,,,,9:12:00.7395\r\n" +
+        "1,28,4,DEROME,Emily,Longueuil,2:47.652,,2:47.652,,\"2:37.100 (10.100),2:47.650 (10.550)\",,\r\n" +
+        "2,31,1,ROY,Anne,Laval,2:47.900,,0.248,,\"2:40.000 (11.000)\",,\r\n";
+
+    [Fact]
+    public async Task A_line_goes_at_each_last_split_on_the_image_and_a_split_on_no_image_has_no_note()
+    {
+        File.WriteAllText(LifPath, Lif38DSplits);
+        var lynx = new FakeLynx(Results, [Camera1]);
+
+        var result = await Run(lynx);
+
+        var hashTimes = lynx.Commands.Where(command => command.Contains("HashTime=", StringComparison.Ordinal)).ToList();
+        Assert.Equal(3, hashTimes.Count);
+        Assert.Contains(hashTimes, command => command.Contains("HashTime=2:47.6500;", StringComparison.Ordinal));
+        Assert.DoesNotContain(hashTimes, command => command.Contains("HashTime=2:40", StringComparison.Ordinal));
+        Assert.Equal((2, 0), (result.Cameras[0].Drawn, result.Cameras[0].NotInImage.Count));
+    }
+
+    [Fact]
+    public async Task No_split_line_when_splits_are_off()
+    {
+        File.WriteAllText(LifPath, Lif38DSplits);
+        var lynx = new FakeLynx(Results, [Camera1]);
+
+        await Run(lynx, Settings() with { ShowSplits = false });
+
+        Assert.Equal(2, lynx.Commands.Count(command => command.Contains("HashTime=", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task The_finish_label_comes_from_its_template()
+    {
+        var result = await Run(new FakeLynx(Results, [Camera2]), Settings() with { FinishLabel = "{place}. {last}  {time}" });
+
+        Assert.Equal(["1. DEROME  2:47.652"], result.Cameras[0].NotInImage);
+    }
+
     [Fact]
     public async Task Writes_one_image_per_camera_to_the_output_folder()
     {

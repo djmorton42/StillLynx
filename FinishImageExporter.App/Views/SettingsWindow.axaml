@@ -6,7 +6,7 @@
         x:DataType="vm:SettingsViewModel"
         Title="{Binding L[SettingsTitle]}"
         Icon="avares://FinishImageExporter/Assets/FinishImageExporter.ico"
-        Width="760" SizeToContent="Height" CanResize="False"
+        Width="800" Height="640" MinWidth="700" MinHeight="480"
         WindowStartupLocation="CenterOwner">
     <!-- Each change is saved and takes effect at once. There is no OK or Cancel. -->
     <Window.Styles>
@@ -43,118 +43,191 @@
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Classes="accent" Content="{Binding L[SettingsClose]}" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
         </StackPanel>
-        <StackPanel Spacing="14">
-            <!-- Folders. -->
-            <StackPanel Classes="group">
-                <TextBlock Classes="heading" Text="{Binding L[SettingsFolders]}" />
-                <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                    <Label Grid.Row="0" Content="{Binding L[SettingsResultsFolder]}" Target="ResultsFolderBox" />
-                    <TextBox Grid.Row="0" Grid.Column="1" Name="ResultsFolderBox" Text="{Binding ResultsFolder}" />
-                    <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseResultsFolderCommand}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsResultsFolderHelp]}" />
+        <TabControl>
+            <TabItem Header="{Binding L[SettingsFolders]}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                    <StackPanel Spacing="14" Margin="0,8,0,0">
+                    <StackPanel Classes="group">
+                        <TextBlock Classes="heading" Text="{Binding L[SettingsFolders]}" />
+                        <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                            <Label Grid.Row="0" Content="{Binding L[SettingsResultsFolder]}" Target="ResultsFolderBox" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Name="ResultsFolderBox" Text="{Binding ResultsFolder}" />
+                            <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseResultsFolderCommand}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsResultsFolderHelp]}" />
 
-                    <Label Grid.Row="2" Content="{Binding L[SettingsEventsFolder]}" Target="EventsFolderBox" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Name="EventsFolderBox" Text="{Binding EventsFolder}" />
-                    <Button Grid.Row="2" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseEventsFolderCommand}" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsEventsFolderHelp]}" />
+                            <Label Grid.Row="2" Content="{Binding L[SettingsEventsFolder]}" Target="EventsFolderBox" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Name="EventsFolderBox" Text="{Binding EventsFolder}" />
+                            <Button Grid.Row="2" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseEventsFolderCommand}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsEventsFolderHelp]}" />
 
-                    <Label Grid.Row="4" Content="{Binding L[SettingsOutputFolder]}" Target="OutputFolderBox" />
-                    <TextBox Grid.Row="4" Grid.Column="1" Name="OutputFolderBox" Text="{Binding OutputFolder}" />
-                    <Button Grid.Row="4" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseOutputFolderCommand}" />
-                    <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsOutputFolderHelp]}" />
-                </Grid>
-            </StackPanel>
-            <Border Classes="separator" />
+                            <Label Grid.Row="4" Content="{Binding L[SettingsOutputFolder]}" Target="OutputFolderBox" />
+                            <TextBox Grid.Row="4" Grid.Column="1" Name="OutputFolderBox" Text="{Binding OutputFolder}" />
+                            <Button Grid.Row="4" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseOutputFolderCommand}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsOutputFolderHelp]}" />
+                        </Grid>
+                    </StackPanel>
+                    <Border Classes="separator" />
+                    <StackPanel Classes="group">
+                        <TextBlock Classes="heading" Text="{Binding L[SettingsTemporary]}" />
+                        <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                            <Label Grid.Row="0" Content="{Binding L[SettingsTemporaryFolder]}" Target="TemporaryFolderBox" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Name="TemporaryFolderBox" Text="{Binding TemporaryFolder}" />
+                            <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseTemporaryFolderCommand}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding TemporaryFolderHelp}" />
 
-            <!-- The render FinishLynx. -->
-            <StackPanel Classes="group">
-                <TextBlock Classes="heading" Text="{Binding L[SettingsLynx]}" />
-                <TextBlock Classes="help" Text="{Binding L[SettingsLynxHelp]}" />
-                <Grid ColumnDefinitions="250,*,Auto,90,Auto" ColumnSpacing="8">
-                    <Label Content="{Binding L[SettingsHost]}" Target="HostBox" />
-                    <TextBox Grid.Column="1" Name="HostBox" Text="{Binding LynxHost}" />
-                    <Label Grid.Column="2" Content="{Binding L[SettingsPort]}" Target="PortBox" Margin="8,0,0,0" />
-                    <TextBox Grid.Column="3" Name="PortBox" Text="{Binding PortText}" />
-                    <Button Grid.Column="4" Content="{Binding L[SettingsTest]}" Command="{Binding TestConnectionCommand}" />
-                </Grid>
-                <TextBlock Classes="fieldError" Text="{Binding PortError}" Margin="258,0,0,0"
-                           IsVisible="{Binding PortError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Grid ColumnDefinitions="250,*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <Label Content="{Binding L[SettingsCommand]}" Target="CommandBox" />
-                    <TextBox Grid.Column="1" Name="CommandBox" Text="{Binding CommandText}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
-                    <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
-                </Grid>
-                <CheckBox IsChecked="{Binding WriteLog}" Margin="258,0,0,0">
-                    <AccessText Text="{Binding L[SettingsWriteLog]}" />
-                </CheckBox>
-                <TextBlock Classes="help" Text="{Binding L[SettingsWriteLogHelp]}" Margin="286,-4,0,0" />
-                <views:MessageBar Kind="{Binding TestResultKind}" Text="{Binding TestResult}" Margin="0,4,0,0"
-                                  IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            </StackPanel>
-            <Border Classes="separator" />
-
-            <!-- The temporary folder. -->
-            <StackPanel Classes="group">
-                <TextBlock Classes="heading" Text="{Binding L[SettingsTemporary]}" />
-                <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                    <Label Grid.Row="0" Content="{Binding L[SettingsTemporaryFolder]}" Target="TemporaryFolderBox" />
-                    <TextBox Grid.Row="0" Grid.Column="1" Name="TemporaryFolderBox" Text="{Binding TemporaryFolder}" />
-                    <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseTemporaryFolderCommand}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding TemporaryFolderHelp}" />
-
-                    <Label Grid.Row="2" Content="{Binding L[SettingsTemporaryForLynx]}" Target="TemporaryForLynxBox" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="TemporaryForLynxBox" Text="{Binding TemporaryFolderForLynx}" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsTemporaryForLynxHelp]}" />
-                </Grid>
-            </StackPanel>
-            <Border Classes="separator" />
-
-            <!-- The image. -->
-            <StackPanel Classes="group">
-                <TextBlock Classes="heading" Text="{Binding L[SettingsImage]}" />
-                <StackPanel Orientation="Horizontal" Spacing="20">
-                    <RadioButton GroupName="Crop" IsChecked="{Binding CropToFinish}">
-                        <AccessText Text="{Binding L[SettingsCrop]}" />
-                    </RadioButton>
-                    <RadioButton GroupName="Crop" IsChecked="{Binding FullImage}">
-                        <AccessText Text="{Binding L[SettingsFull]}" />
-                    </RadioButton>
-                </StackPanel>
-                <Grid ColumnDefinitions="250,90,*" ColumnSpacing="8" IsEnabled="{Binding CropToFinish}">
-                    <Label Content="{Binding L[SettingsMargin]}" Target="MarginBox" />
-                    <TextBox Grid.Column="1" Name="MarginBox" Text="{Binding MarginText}" />
-                    <TextBlock Grid.Column="2" Classes="help" VerticalAlignment="Center" Text="{Binding L[SettingsMarginHelp]}" />
-                </Grid>
-                <TextBlock Classes="fieldError" Text="{Binding MarginError}" Margin="258,0,0,0"
-                           IsVisible="{Binding MarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Grid ColumnDefinitions="250,90,Auto,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <Label Content="{Binding L[SettingsLineColour]}" Target="LineColourBox" />
-                    <TextBox Grid.Column="1" Name="LineColourBox" Text="{Binding LineColourText}" />
-                    <Border Grid.Column="2" Width="28" Height="28" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource BorderStrongBrush}"
-                            Background="{Binding LineColourPreview}" VerticalAlignment="Center" />
-                    <ItemsControl Grid.Column="3" ItemsSource="{Binding LineColourPresets}" VerticalAlignment="Center">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Button Width="22" Height="22" Padding="0" CornerRadius="11" Background="{Binding}" ToolTip.Tip="{Binding}"
-                                        BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
-                                        Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).ChooseLineColourCommand, FallbackValue={x:Null}}"
-                                        CommandParameter="{Binding}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="help" Text="{Binding L[SettingsLineColourHelp]}" />
-                </Grid>
-                <TextBlock Classes="fieldError" Text="{Binding LineColourError}" Margin="258,0,0,0"
-                           IsVisible="{Binding LineColourError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <CheckBox IsChecked="{Binding LineOutline}" Margin="258,0,0,0">
-                    <AccessText Text="{Binding L[SettingsLineOutline]}" />
-                </CheckBox>
-                <TextBlock Classes="help" Text="{Binding L[SettingsLineOutlineHelp]}" Margin="286,-4,0,0" />
-            </StackPanel>
-        </StackPanel>
+                            <Label Grid.Row="2" Content="{Binding L[SettingsTemporaryForLynx]}" Target="TemporaryForLynxBox" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="TemporaryForLynxBox" Text="{Binding TemporaryFolderForLynx}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsTemporaryForLynxHelp]}" />
+                        </Grid>
+                    </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{Binding L[SettingsTabLynx]}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                    <StackPanel Spacing="14" Margin="0,8,0,0">
+                    <StackPanel Classes="group">
+                        <TextBlock Classes="heading" Text="{Binding L[SettingsLynx]}" />
+                        <TextBlock Classes="help" Text="{Binding L[SettingsLynxHelp]}" />
+                        <Grid ColumnDefinitions="250,*,Auto,90,Auto" ColumnSpacing="8">
+                            <Label Content="{Binding L[SettingsHost]}" Target="HostBox" />
+                            <TextBox Grid.Column="1" Name="HostBox" Text="{Binding LynxHost}" />
+                            <Label Grid.Column="2" Content="{Binding L[SettingsPort]}" Target="PortBox" Margin="8,0,0,0" />
+                            <TextBox Grid.Column="3" Name="PortBox" Text="{Binding PortText}" />
+                            <Button Grid.Column="4" Content="{Binding L[SettingsTest]}" Command="{Binding TestConnectionCommand}" />
+                        </Grid>
+                        <TextBlock Classes="fieldError" Text="{Binding PortError}" Margin="258,0,0,0"
+                                   IsVisible="{Binding PortError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Grid ColumnDefinitions="250,*,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
+                            <Label Content="{Binding L[SettingsCommand]}" Target="CommandBox" />
+                            <TextBox Grid.Column="1" Name="CommandBox" Text="{Binding CommandText}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                            <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
+                        </Grid>
+                        <CheckBox IsChecked="{Binding WriteLog}" Margin="258,0,0,0">
+                            <AccessText Text="{Binding L[SettingsWriteLog]}" />
+                        </CheckBox>
+                        <TextBlock Classes="help" Text="{Binding L[SettingsWriteLogHelp]}" Margin="286,-4,0,0" />
+                        <views:MessageBar Kind="{Binding TestResultKind}" Text="{Binding TestResult}" Margin="0,4,0,0"
+                                          IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{Binding L[SettingsImage]}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                    <StackPanel Spacing="14" Margin="0,8,0,0">
+                    <StackPanel Classes="group">
+                        <TextBlock Classes="heading" Text="{Binding L[SettingsImage]}" />
+                        <StackPanel Orientation="Horizontal" Spacing="20">
+                            <RadioButton GroupName="Crop" IsChecked="{Binding CropToFinish}">
+                                <AccessText Text="{Binding L[SettingsCrop]}" />
+                            </RadioButton>
+                            <RadioButton GroupName="Crop" IsChecked="{Binding FullImage}">
+                                <AccessText Text="{Binding L[SettingsFull]}" />
+                            </RadioButton>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="250,90,*" ColumnSpacing="8" IsEnabled="{Binding CropToFinish}">
+                            <Label Content="{Binding L[SettingsMargin]}" Target="MarginBox" />
+                            <TextBox Grid.Column="1" Name="MarginBox" Text="{Binding MarginText}" />
+                            <TextBlock Grid.Column="2" Classes="help" VerticalAlignment="Center" Text="{Binding L[SettingsMarginHelp]}" />
+                        </Grid>
+                        <TextBlock Classes="fieldError" Text="{Binding MarginError}" Margin="258,0,0,0"
+                                   IsVisible="{Binding MarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Grid ColumnDefinitions="250,*" ColumnSpacing="8">
+                            <Label Content="{Binding L[SettingsLineColour]}" Target="LineColourBox" VerticalAlignment="Top" Margin="0,4,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="4" DataContext="{Binding FinishColour}" x:DataType="vm:ColourChoice">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBox Name="LineColourBox" Width="90" Text="{Binding Text}" />
+                                    <Border Width="28" Height="28" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource BorderStrongBrush}"
+                                            Background="{Binding Preview}" VerticalAlignment="Center" />
+                                    <ItemsControl ItemsSource="{Binding Presets}" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Button Width="22" Height="22" Padding="0" CornerRadius="11" Background="{Binding}" ToolTip.Tip="{Binding}"
+                                                        BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
+                                                        Command="{Binding $parent[ItemsControl].((vm:ColourChoice)DataContext).ChooseCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            <TextBlock Classes="help" Text="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).L[SettingsLineColourHelp], FallbackValue=''}" />
+                                <TextBlock Classes="fieldError" Text="{Binding Error}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox IsChecked="{Binding ShowSplits}" Margin="258,0,0,0">
+                            <AccessText Text="{Binding L[SettingsShowSplits]}" />
+                        </CheckBox>
+                        <TextBlock Classes="help" Text="{Binding L[SettingsShowSplitsHelp]}" Margin="286,-4,0,0" />
+                        <Grid ColumnDefinitions="250,*" ColumnSpacing="8" IsEnabled="{Binding ShowSplits}">
+                            <Label Content="{Binding L[SettingsSplitColour]}" Target="SplitColourBox" VerticalAlignment="Top" Margin="0,4,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="4" DataContext="{Binding SplitColour}" x:DataType="vm:ColourChoice">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBox Name="SplitColourBox" Width="90" Text="{Binding Text}" />
+                                    <Border Width="28" Height="28" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource BorderStrongBrush}"
+                                            Background="{Binding Preview}" VerticalAlignment="Center" />
+                                    <ItemsControl ItemsSource="{Binding Presets}" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Button Width="22" Height="22" Padding="0" CornerRadius="11" Background="{Binding}" ToolTip.Tip="{Binding}"
+                                                        BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
+                                                        Command="{Binding $parent[ItemsControl].((vm:ColourChoice)DataContext).ChooseCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <TextBlock Classes="fieldError" Text="{Binding Error}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox IsChecked="{Binding LineOutline}" Margin="258,0,0,0">
+                            <AccessText Text="{Binding L[SettingsLineOutline]}" />
+                        </CheckBox>
+                        <TextBlock Classes="help" Text="{Binding L[SettingsLineOutlineHelp]}" Margin="286,-4,0,0" />
+                    </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{Binding L[SettingsLabels]}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
+                    <StackPanel Spacing="14" Margin="0,8,0,0">
+                    <StackPanel Classes="group">
+                        <TextBlock Classes="heading" Text="{Binding L[SettingsLabels]}" />
+                        <TextBlock Classes="help" Text="{Binding L[SettingsLabelsHelp]}" />
+                        <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                            <Label Content="{Binding L[SettingsFinishLabel]}" Target="FinishLabelBox" />
+                            <TextBox Grid.Column="1" Name="FinishLabelBox" Text="{Binding FinishLabel}" FontFamily="Consolas,Menlo,monospace" FontSize="13" />
+                            <DropDownButton Grid.Column="2" Name="FinishLabelInsert" Content="{Binding L[SettingsInsertField]}">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help"
+                                       Text="{Binding FinishLabelPreview}" />
+                            <Label Grid.Row="2" Content="{Binding L[SettingsSplitLabel]}" Target="SplitLabelBox" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Name="SplitLabelBox" Text="{Binding SplitLabel}" FontFamily="Consolas,Menlo,monospace" FontSize="13" />
+                            <DropDownButton Grid.Row="2" Grid.Column="2" Name="SplitLabelInsert" Content="{Binding L[SettingsInsertField]}">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help"
+                                       Text="{Binding SplitLabelPreview}" />
+                        </Grid>
+                        <Button Content="{Binding L[SettingsResetLabels]}" Command="{Binding ResetLabelsCommand}" Margin="258,4,0,0" />
+                    </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

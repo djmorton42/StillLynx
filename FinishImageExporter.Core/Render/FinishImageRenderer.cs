@@ -6,16 +6,26 @@ namespace FinishImageExporter.Core.Render;
 /// <param name="X">The pixel column in the exported image: the column of the hash line at the skater's time.</param>
 /// <param name="Label">The text at the top of the line, for example <c>L4  2:47.652</c>.</param>
 /// <param name="Approximate">True if the time is in a capture gap: the line is dashed.</param>
-public sealed record FinishMark(int X, string Label, bool Approximate);
+public sealed record FinishMark(int X, string Label, bool Approximate, MarkKind Kind = MarkKind.Finish);
+
+/// <summary>What a line marks. Finish labels go along the top of the image, split labels along the bottom.</summary>
+public enum MarkKind
+{
+    Finish,
+    Split,
+}
 
 /// <summary>How much of the image to keep, and how the lines look.</summary>
 /// <param name="CropToFinish">True: from the first mark − margin to the last mark + margin. False: the full image.</param>
 /// <param name="Margin">Pixels kept on each side of the marks.</param>
-/// <param name="LineColour">The colour of the 1 px line at each mark, as <c>#RRGGBB</c>. Not a colour: the default yellow.</param>
+/// <param name="LineColour">The colour of the 1 px line at each finish, as <c>#RRGGBB</c>. Not a colour: the default yellow.</param>
+/// <param name="SplitColour">The colour of the line at each split. Not a colour: the default cyan.</param>
 /// <param name="Outline">True: a 1 px dark outline on each side of the line, so it shows on ice and on dark suits. False: the line alone, and the frames beside it stay visible.</param>
-public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, string LineColour = RenderOptions.DefaultLineColour, bool Outline = true)
+public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, string LineColour = RenderOptions.DefaultLineColour, bool Outline = true,
+    string SplitColour = RenderOptions.DefaultSplitColour)
 {
     public const string DefaultLineColour = "#FFE000";
+    public const string DefaultSplitColour = "#00E5FF";
 
     /// <summary>A colour as <c>#RRGGBB</c> (the <c>#</c> can be left out), or null if the text is not one.</summary>
     public static SKColor? ParseColour(string text)
@@ -70,7 +80,9 @@ public static class FinishImageRenderer
         using var labelFont = new SKFont(boldTypeface, LabelFontSize);
         using var footerFont = new SKFont(typeface, FooterFontSize);
 
-        var (cropLeft, cropRight) = CropRange(image.Width, marks.Select(mark => mark.X), options);
+        // The crop is around the finishes only. Reason: a split far from the finish must not widen the image.
+        var finishes = marks.Where(mark => mark.Kind == MarkKind.Finish).Select(mark => mark.X).ToList();
+        var (cropLeft, cropRight) = CropRange(image.Width, finishes.Count > 0 ? finishes : marks.Select(mark => mark.X), options);
         var cropWidth = cropRight - cropLeft + 1;
 
         var headerWidth = header.Count == 0 ? 0 : (int)Math.Ceiling(header.Max(line => headerFont.MeasureText(line))) + 2 * Padding;
@@ -96,23 +108,51 @@ public static class FinishImageRenderer
 
         canvas.DrawBitmap(image, new SKRect(cropLeft, 0, cropRight + 1, image.Height), new SKRect(imageLeft, headerHeight, imageLeft + cropWidth, headerHeight + image.Height));
 
-        var lineColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
-        var columns = marks.Select(mark => imageLeft + mark.X - cropLeft).ToList();
-        for (var i = 0; i < marks.Count; i++)
+        var finishColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
+        var splitColour = RenderOptions.ParseColour(options.SplitColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultSplitColour)!.Value;
+        SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : finishColour;
+
+        // Marks outside the crop (a split far from the finish) are not drawn.
+        var shown = marks.Where(mark => mark.X >= cropLeft && mark.X <= cropRight).ToList();
+        var columns = shown.Select(mark => imageLeft + mark.X - cropLeft).ToList();
+
+        // Splits first, so a finish line on the same column is on top.
+        foreach (var i in Enumerable.Range(0, shown.Count).OrderBy(i => shown[i].Kind == MarkKind.Finish))
         {
-            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, marks[i].Approximate, lineColour, options.Outline);
+            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, shown[i].Approximate, ColourOf(shown[i]), options.Outline);
         }
 
-        var labels = PlaceLabels(
-            [.. marks.Select((mark, i) => (columns[i], (int)Math.Ceiling(labelFont.MeasureText(mark.Label)) + 2 * LabelPadding))],
-            imageLeft, imageLeft + cropWidth, headerHeight + 4, (int)Math.Ceiling(LabelFontSize * 1.3) + 2);
-        using var boxPaint = new SKPaint { Color = LabelBoxColour, IsAntialias = true };
-        for (var i = 0; i < marks.Count; i++)
+        var rowHeight = (int)Math.Ceiling(LabelFontSize * 1.3) + 2;
+        var boxes = new SKRectI[shown.Count];
+        foreach (var kind in new[] { MarkKind.Finish, MarkKind.Split })
         {
-            var box = labels[i];
-            canvas.DrawRoundRect(new SKRect(box.Left, box.Top, box.Right, box.Bottom), 3, 3, boxPaint);
-            canvas.DrawText(marks[i].Label, box.Left + LabelPadding, box.Top + (box.Height + LabelFontSize * 0.72f) / 2, SKTextAlign.Left, labelFont, textPaint);
+            var indexes = Enumerable.Range(0, shown.Count).Where(i => shown[i].Kind == kind).ToList();
+            var placed = PlaceLabels(
+                [.. indexes.Select(i => (columns[i], (int)Math.Ceiling(labelFont.MeasureText(shown[i].Label)) + 2 * LabelPadding))],
+                imageLeft, imageLeft + cropWidth, 0, rowHeight);
+            var imageBottom = headerHeight + image.Height;
+            for (var j = 0; j < indexes.Count; j++)
+            {
+                var box = placed[j];
+                // Finish labels in rows down from the top of the image; split labels in rows up from its bottom.
+                var top = kind == MarkKind.Finish ? headerHeight + 4 + box.Top : imageBottom - 4 - box.Bottom;
+                boxes[indexes[j]] = new SKRectI(box.Left, top, box.Right, top + box.Height);
+            }
         }
+
+        using var boxPaint = new SKPaint { Color = LabelBoxColour, IsAntialias = true };
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var box = boxes[i];
+            canvas.DrawRoundRect(new SKRect(box.Left, box.Top, box.Right, box.Bottom), 3, 3, boxPaint);
+            // A bar in the line's colour on the side of the label nearest the image's middle, so the label's line is clear.
+            using var barPaint = new SKPaint { Color = ColourOf(shown[i]), IsAntialias = false };
+            var barTop = shown[i].Kind == MarkKind.Finish ? box.Bottom - 2 : box.Top;
+            canvas.DrawRect(new SKRect(box.Left + 3, barTop, box.Right - 3, barTop + 2), barPaint);
+            canvas.DrawText(shown[i].Label, box.Left + LabelPadding, box.Top + (box.Height + LabelFontSize * 0.72f) / 2, SKTextAlign.Left, labelFont, textPaint);
+        }
+
+        var labels = boxes;
 
         using var footerPaint = new SKPaint { Color = FooterTextColour, IsAntialias = true };
         for (var i = 0; i < footerLines.Count; i++)

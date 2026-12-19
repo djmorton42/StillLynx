@@ -18,6 +18,15 @@ public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder
     /// <summary>The wait between two tries of a copy that failed. Reason: FinishLynx can have a file open for a moment.</summary>
     public TimeSpan CopyRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>The label of a finish line: a <see cref="Core.Render.LabelTemplate"/>.</summary>
+    public string FinishLabel { get; init; } = Core.Render.LabelTemplate.DefaultFinish;
+
+    /// <summary>True: a line at each result's last split too, when that time is on the image.</summary>
+    public bool ShowSplits { get; init; } = true;
+
+    /// <summary>The label of a split line: a <see cref="Core.Render.LabelTemplate"/>.</summary>
+    public string SplitLabel { get; init; } = Core.Render.LabelTemplate.DefaultSplit;
+
     /// <summary>True: write <c>remote-control.log</c> (every command and the raw replies) to the export folder.</summary>
     public bool WriteLog { get; init; } = true;
 

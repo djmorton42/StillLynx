@@ -98,7 +98,7 @@ Copy, do not reference GcpvLynx projects. Reason: two small apps that release on
 
 ## Settings
 
-File > Settings… The window has no OK or Cancel; a change is saved at once (as in GcpvLynx).
+File > Settings… The window has no OK or Cancel; a change is saved at once (as in GcpvLynx). Four tabs: Folders (with the temporary folder), FinishLynx, Image, Labels.
 
 - **Results folder**: the folder with the `.lif` files.
 - **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
@@ -106,7 +106,8 @@ File > Settings… The window has no OK or Cancel; a change is saved at once (as
 - **Output folder**: where the finished images go.
 - **Temporary folder**: where events are copied for FinishLynx. Default: `FinishImageExporter\tmp` in the user's local application data folder.
 - **Temporary folder as FinishLynx sees it**: empty by default, which means the same path. Set it only when the app runs on another computer than the render FinishLynx: the temporary folder must then be a folder that both computers reach (for example a subfolder of the shared event directory), and this is its path on the render computer (`C:\Lynx\FinishImageTmp` when the app sees `Z:\Lynx\FinishImageTmp`).
-- **Image**: crop around the finish (default) or full image; margin in pixels (default 300); line colour (`#RRGGBB` or a swatch, default `#FFE000`); dark outline on each side of the line (default on).
+- **Image**: crop around the finish (default) or full image; margin in pixels (default 300); finish line colour (`#RRGGBB` or a swatch, default `#FFE000`); line at the last split (default on) and its colour (default `#00E5FF`); dark outline on each side of the lines (default on).
+- **Labels**: a template for the finish labels (default `{skater}  {time}`) and one for the split labels (default `{skater}  {split}`). Fields: `{skater}` (`L4`, or `#28` without a lane), `{lane}`, `{place}`, `{id}`, `{last}`, `{first}`, `{affiliation}`, `{time}`, `{delta}`, `{split}`, `{lap}` (the last split's lap time), any case. An unknown field stays as typed, so a typing mistake shows on the image. An empty field leaves no run of spaces. An Insert field menu puts a field at the caret; an example under each box uses a sample result.
 
 The main window shows a warning bar when a folder is not set or missing, with a button that opens the Settings window.
 
@@ -121,6 +122,7 @@ The main window shows a warning bar when a folder is not set or missing, with a 
   - **Images**: the race's finished images in the output folder (`<race>-cam<n>.jpg`, every camera, in camera order), with the count on the tab. A chip per camera; Fit, Fit height (default; a finish image is wide, so it scrolls across) and Actual size; Open (also a double click on the image) opens the file in the usual image app. The image is read into memory, so the file stays free for the next export. The camera stays when another race is selected. A new export shows this tab and camera 1; an image whose write time changes is read again.
 - **Export Image** (accent button, also Ctrl+E / Cmd+E and a double click on a row): exports the selected race. Disabled when no race is selected, the race has no event file or more than one, a setting is missing, or an export runs.
 - F5 / File > Refresh reads the folders again.
+- **Auto-export** (switch beside Refresh, and File > Auto-export; green while on; off at each start): after each scan, exports one at a time, oldest change first, each race with one event file and a finisher whose settled `.lif` is newer than its first image (or has no image). This also catches up on races that changed while it was off. A settled file is one unchanged for 2 s; a file written again with the same contents is no change. A failed automatic export is tried again only when the `.lif` changes. An automatic export does not change the selected race or tab. Reason for off at start: each export opens a race in the render FinishLynx, so the operator turns it on only when nobody uses that copy.
 
 ## Export steps
 
@@ -165,7 +167,8 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 `FinishImageExporter.Core/Render/FinishImageRenderer.cs`, with SkiaSharp. Input: the JPEG and the marks `(x, lane, time text, approximate)`. Output: a JPEG (quality 92).
 
 - **Crop**: from the first mark − margin to the last mark + margin, clamped to the image; or the full image (setting). Reason: with auto-capture the image also holds every lap crossing before the finish.
-- **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate. Settings > Image: the colour (`#RRGGBB`, or a swatch) and whether to draw the outline. Without the outline the frames beside the line stay visible.
+- **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate.
+- **Split line**: at each result's last split in the `.lif` (field 11, `time (lap),…`; the last item with a time), in the split colour, when that time is on the camera's image; a split on no image is left out without a note. It is drawn under a finish line on the same column. Split labels go in rows up from the bottom of the image, finish labels in rows down from the top; each label has a bar in its line's colour. The crop follows the finish lines only; a split outside it is not drawn. Settings > Image: the colour (`#RRGGBB`, or a swatch) and whether to draw the outline. Without the outline the frames beside the line stay visible.
 - Check 3 (2026-12-17): the lines were on the skaters on both cameras.
 - **Label** at the top of the line: lane and time, `L4  2:47.652` (the time as in the `.lif`). White text on a dark, slightly transparent box. Labels that would overlap go on a second or third row. Reason: skaters can finish within a few pixels of each other.
 - **Header** above the image (not over it): race number, event name, camera (window number), the time of the export.

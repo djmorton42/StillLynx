@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using FinishImageExporter.App.Localization;
 using FinishImageExporter.App.Services;
 using FinishImageExporter.Core.Export;
+using FinishImageExporter.Core.Lynx;
+using FinishImageExporter.Core.Render;
 using FinishImageExporter.Core.RemoteControl;
 
 namespace FinishImageExporter.App.ViewModels;
@@ -29,7 +31,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             await LynxRemoteClient.ConnectAsync(host, port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), cancellationToken));
         PortText = preferences.LynxPort.ToString(CultureInfo.InvariantCulture);
         MarginText = preferences.Margin.ToString(CultureInfo.InvariantCulture);
-        LineColourText = preferences.LineColour;
+        FinishColour = new ColourChoice(localizer, () => _preferences.LineColour, value => Set(value, _preferences.LineColour, v => _preferences.LineColour = v, property: null));
+        SplitColour = new ColourChoice(localizer, () => _preferences.SplitColour, value => Set(value, _preferences.SplitColour, v => _preferences.SplitColour = v, property: null));
         L.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TemporaryFolderHelp));
     }
 
@@ -118,35 +121,62 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>The line colour as typed. A valid colour (<c>#RRGGBB</c>) is saved at once; an invalid one shows <see cref="LineColourError"/>.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LineColourPreview))]
-    public partial string LineColourText { get; set; }
+    /// <summary>The colour of the finish lines.</summary>
+    public ColourChoice FinishColour { get; }
 
-    [ObservableProperty]
-    public partial string? LineColourError { get; private set; }
+    /// <summary>The colour of the split lines.</summary>
+    public ColourChoice SplitColour { get; }
 
-    partial void OnLineColourTextChanged(string value)
+    /// <summary>True: a line at each result's last split too.</summary>
+    public bool ShowSplits
     {
-        if (Core.Render.RenderOptions.ParseColour(value) is { } colour)
+        get => _preferences.ShowSplits;
+        set => Set(value, _preferences.ShowSplits, v => _preferences.ShowSplits = v);
+    }
+
+    /// <summary>The template of the finish labels. Saved at once; the preview uses a sample result.</summary>
+    public string FinishLabel
+    {
+        get => _preferences.FinishLabel;
+        set
         {
-            LineColourError = null;
-            Set($"#{colour.Red:X2}{colour.Green:X2}{colour.Blue:X2}", _preferences.LineColour, v => _preferences.LineColour = v, property: null);
-        }
-        else
-        {
-            LineColourError = L["LineColourInvalid"];
+            Set(value, _preferences.FinishLabel, v => _preferences.FinishLabel = v);
+            OnPropertyChanged(nameof(FinishLabelPreview));
         }
     }
 
-    /// <summary>The saved line colour, for the swatch beside the box.</summary>
-    public string LineColourPreview => _preferences.LineColour;
+    /// <summary>The template of the split labels.</summary>
+    public string SplitLabel
+    {
+        get => _preferences.SplitLabel;
+        set
+        {
+            Set(value, _preferences.SplitLabel, v => _preferences.SplitLabel = v);
+            OnPropertyChanged(nameof(SplitLabelPreview));
+        }
+    }
 
-    /// <summary>The colours offered as swatches.</summary>
-    public IReadOnlyList<string> LineColourPresets { get; } = ["#FFE000", "#FF2020", "#00E5FF", "#FF00FF", "#40FF40", "#FFFFFF"];
+    /// <summary>The finish label of a sample result: <c>Example: L4  1:45.121</c>.</summary>
+    public string FinishLabelPreview => L.Format("SettingsLabelPreview", LabelTemplate.Format(FinishLabel, SampleResult));
 
+    public string SplitLabelPreview => L.Format("SettingsLabelPreview", LabelTemplate.Format(SplitLabel, SampleResult, SampleResult.LastSplit));
+
+    /// <summary>The result the previews use: lane 4 of a 1000 m final.</summary>
+    internal static LifResult SampleResult { get; } = new("1", "203651", 4, "WANG", "Jianing", "ON", "1:45.121", "0.258")
+    {
+        Splits = LifSplit.ParseList("1:24.614 (10.181),1:34.809 (10.195),1:45.119 (10.310)"),
+    };
+
+    /// <summary>The fields the label editor offers: the text to insert and its name.</summary>
+    public IReadOnlyList<LabelField> LabelFields => [.. LabelTemplate.Fields.Select(name => new LabelField("{" + name + "}", L["Field_" + name]))];
+
+    /// <summary>Puts the default templates back.</summary>
     [RelayCommand]
-    private void ChooseLineColour(string colour) => LineColourText = colour;
+    private void ResetLabels()
+    {
+        FinishLabel = LabelTemplate.DefaultFinish;
+        SplitLabel = LabelTemplate.DefaultSplit;
+    }
 
     public bool WriteLog
     {
@@ -302,3 +332,54 @@ public sealed partial class SettingsViewModel : ObservableObject
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
+
+/// <summary>
+/// A colour setting: a text box (<c>#RRGGBB</c>), a swatch of the saved colour, and preset swatches.
+/// A valid colour is saved at once; an invalid one shows <see cref="Error"/> and is not saved.
+/// </summary>
+public sealed partial class ColourChoice : ObservableObject
+{
+    private readonly Localizer _localizer;
+    private readonly Func<string> _saved;
+    private readonly Action<string> _save;
+
+    public ColourChoice(Localizer localizer, Func<string> saved, Action<string> save)
+    {
+        _localizer = localizer;
+        _saved = saved;
+        _save = save;
+        Text = saved();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    public partial string Text { get; set; }
+
+    [ObservableProperty]
+    public partial string? Error { get; private set; }
+
+    partial void OnTextChanged(string value)
+    {
+        if (RenderOptions.ParseColour(value) is { } colour)
+        {
+            Error = null;
+            _save($"#{colour.Red:X2}{colour.Green:X2}{colour.Blue:X2}");
+        }
+        else
+        {
+            Error = _localizer["LineColourInvalid"];
+        }
+    }
+
+    /// <summary>The saved colour.</summary>
+    public string Preview => _saved();
+
+    /// <summary>The colours offered as swatches.</summary>
+    public IReadOnlyList<string> Presets { get; } = ["#FFE000", "#FF2020", "#00E5FF", "#FF00FF", "#40FF40", "#FFFFFF"];
+
+    [RelayCommand]
+    private void Choose(string colour) => Text = colour;
+}
+
+/// <summary>A field the label editor offers: the text to insert, such as <c>{lane}</c>, and its name.</summary>
+public sealed record LabelField(string Token, string Name);
