@@ -108,11 +108,15 @@
   <data name="SettingsCommandHelp" xml:space="preserve"><value>For checks and diagnosis: sends one remote-control command to FinishLynx as typed, and shows the reply.</value></data>
   <data name="TestFailed" xml:space="preserve"><value>Could not connect. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>The port is a number from 1 to 65535.</value></data>
-  <data name="SettingsTemporary" xml:space="preserve"><value>Temporary folder</value></data>
-  <data name="SettingsTemporaryFolder" xml:space="preserve"><value>Temporary _folder</value></data>
-  <data name="SettingsTemporaryHelp" xml:space="preserve"><value>Where races are copied for FinishLynx. Leave empty for the default folder ({0}).</value></data>
-  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Folder as FinishLynx _sees it</value></data>
-  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Leave empty when this app runs on the FinishLynx computer. Otherwise the temporary folder must be a folder both computers reach, and this is its path on the FinishLynx computer, for example C:\Lynx\FinishImageTmp.</value></data>
+  <data name="SettingsOtherComputer" xml:space="preserve"><value>FinishLynx runs on another _computer</value></data>
+  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>Leave this off when this app and the render FinishLynx run on the same computer: the race copies then go in the system's temporary folder.</value></data>
+  <data name="SettingsOtherComputerExplain" xml:space="preserve"><value>FinishLynx opens a copy of each race that this app makes. With FinishLynx on another computer, the copies must go in a folder shared between the two computers. Give that folder's path as each computer sees it.</value></data>
+  <data name="SettingsSharedFolder" xml:space="preserve"><value>Shared folder on _this computer</value></data>
+  <data name="SettingsSharedFolderHelp" xml:space="preserve"><value>For example Z:\FinishImageTmp, a network drive.</value></data>
+  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Same folder on the _FinishLynx computer</value></data>
+  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>For example C:\Lynx\FinishImageTmp.</value></data>
+  <data name="SettingsSharedFolderMissing" xml:space="preserve"><value>Choose the shared folder on this computer.</value></data>
+  <data name="SettingsTemporaryForLynxMissing" xml:space="preserve"><value>Enter the folder's path on the FinishLynx computer.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Crop around the finish</value></data>
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>

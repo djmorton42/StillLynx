@@ -66,20 +66,7 @@
                             <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsOutputFolderHelp]}" />
                         </Grid>
                     </StackPanel>
-                    <Border Classes="separator" />
-                    <StackPanel Classes="group">
-                        <TextBlock Classes="heading" Text="{Binding L[SettingsTemporary]}" />
-                        <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                            <Label Grid.Row="0" Content="{Binding L[SettingsTemporaryFolder]}" Target="TemporaryFolderBox" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Name="TemporaryFolderBox" Text="{Binding TemporaryFolder}" />
-                            <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseTemporaryFolderCommand}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding TemporaryFolderHelp}" />
 
-                            <Label Grid.Row="2" Content="{Binding L[SettingsTemporaryForLynx]}" Target="TemporaryForLynxBox" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="TemporaryForLynxBox" Text="{Binding TemporaryFolderForLynx}" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsTemporaryForLynxHelp]}" />
-                        </Grid>
-                    </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -104,6 +91,25 @@
                             <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
                         </Grid>
+                        <CheckBox IsChecked="{Binding LynxOnOtherComputer}" Margin="258,4,0,0">
+                            <AccessText Text="{Binding L[SettingsOtherComputer]}" />
+                        </CheckBox>
+                        <TextBlock Classes="help" Text="{Binding L[SettingsOtherComputerHelp]}" Margin="286,-4,0,0" IsVisible="{Binding !LynxOnOtherComputer}" />
+                        <StackPanel Spacing="4" IsVisible="{Binding LynxOnOtherComputer}">
+                            <TextBlock Classes="help" Text="{Binding L[SettingsOtherComputerExplain]}" Margin="286,-4,0,4" />
+                            <Grid ColumnDefinitions="250,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                <Label Grid.Row="0" Content="{Binding L[SettingsSharedFolder]}" Target="SharedFolderBox" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Name="SharedFolderBox" Text="{Binding TemporaryFolder}" />
+                                <Button Grid.Row="0" Grid.Column="2" Content="{Binding L[Browse]}" Command="{Binding BrowseTemporaryFolderCommand}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsSharedFolderHelp]}" />
+
+                                <Label Grid.Row="2" Content="{Binding L[SettingsTemporaryForLynx]}" Target="TemporaryForLynxBox" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Name="TemporaryForLynxBox" Text="{Binding TemporaryFolderForLynx}" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsTemporaryForLynxHelp]}" />
+                            </Grid>
+                            <TextBlock Classes="fieldError" Text="{Binding OtherComputerWarning}" Margin="258,0,0,0"
+                                       IsVisible="{Binding OtherComputerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
                         <CheckBox IsChecked="{Binding WriteLog}" Margin="258,0,0,0">
                             <AccessText Text="{Binding L[SettingsWriteLog]}" />
                         </CheckBox>

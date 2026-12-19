@@ -57,11 +57,12 @@ public class LocalizerTests
     }
 
     // Quebec (OQLF) typography: a non-breaking space before ":" and inside « », no space between a word and "?", "!" or ";".
+    // A drive letter's colon (C:\) is part of a path, not punctuation.
     [Fact]
     public void French_text_follows_quebec_spacing()
     {
         var wrong = Set(Localizer.French)
-            .Where(entry => Regex.IsMatch(entry.Value, "[^\u00A0]:|^:|[\\w}]\\s[?!;]|«(?!\u00A0)|(?<!\u00A0)»|’"))
+            .Where(entry => Regex.IsMatch(entry.Value, "[^\u00A0]:(?!\\\\)|^:|[\\w}]\\s[?!;]|«(?!\u00A0)|(?<!\u00A0)»|’"))
             .Select(entry => $"{entry.Key}: {entry.Value}");
 
         Assert.Empty(wrong);

@@ -98,14 +98,14 @@ Copy, do not reference GcpvLynx projects. Reason: two small apps that release on
 
 ## Settings
 
-File > Settings… The window has no OK or Cancel; a change is saved at once (as in GcpvLynx). Four tabs: Folders (with the temporary folder), FinishLynx, Image, Labels.
+File > Settings… The window has no OK or Cancel; a change is saved at once (as in GcpvLynx). Four tabs: Folders, FinishLynx, Image, Labels.
 
 - **Results folder**: the folder with the `.lif` files.
 - **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
 - **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes `remote-control.log` to its temporary folder.
 - **Output folder**: where the finished images go.
-- **Temporary folder**: where events are copied for FinishLynx. Default: `FinishImageExporter\tmp` in the user's local application data folder.
-- **Temporary folder as FinishLynx sees it**: empty by default, which means the same path. Set it only when the app runs on another computer than the render FinishLynx: the temporary folder must then be a folder that both computers reach (for example a subfolder of the shared event directory), and this is its path on the render computer (`C:\Lynx\FinishImageTmp` when the app sees `Z:\Lynx\FinishImageTmp`).
+- **Temporary folder**: no setting when FinishLynx is on this computer. The race copies go in `FinishImageExporter` in the system's temporary folder (`%TEMP%` on Windows). Reason: nobody needs to choose it, and the setting with its "as FinishLynx sees it" partner confused operators. Copies under the old default (`FinishImageExporter\tmp` in local application data) are cleaned up too.
+- **FinishLynx runs on another computer** (FinishLynx tab, default off): only then two fields show, the shared folder as this computer sees it (`Z:\FinishImageTmp`) and as the FinishLynx computer sees it (`C:\Lynx\FinishImageTmp`), with a note when one is missing. Off, both are ignored.
 - **Image**: crop around the finish (default) or full image; margin in pixels (default 300); finish line colour (`#RRGGBB` or a swatch, default `#FFE000`); line at the last split (default on) and its colour (default `#00E5FF`); dark outline on each side of the lines (default on).
 - **Labels**: a template for the finish labels (default `{skater}  {time}`) and one for the split labels (default `{skater}  {split}`). Fields: `{skater}` (`L4`, or `#28` without a lane), `{lane}`, `{place}`, `{id}`, `{last}`, `{first}`, `{affiliation}`, `{time}`, `{delta}`, `{split}`, `{lap}` (the last split's lap time), any case. An unknown field stays as typed, so a typing mistake shows on the image. An empty field leaves no run of spaces. An Insert field menu puts a field at the caret; an example under each box uses a sample result.
 

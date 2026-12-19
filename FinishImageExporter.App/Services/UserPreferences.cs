@@ -30,6 +30,9 @@ public sealed class UserPreferences
     /// <summary>The temporary folder as the render FinishLynx sees it. Empty: the same path. Only when the app runs on another computer.</summary>
     public string TemporaryFolderForLynx { get; set; } = "";
 
+    /// <summary>True: the render FinishLynx is on another computer, so the temporary folder is a shared folder and <see cref="TemporaryFolderForLynx"/> is its path there.</summary>
+    public bool LynxOnOtherComputer { get; set; }
+
     /// <summary>True: crop around the finish. False: the full image.</summary>
     public bool CropToFinish { get; set; } = true;
 

@@ -332,7 +332,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
-        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Preferences.TemporaryFolderForLynx,
+        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Settings.EffectiveTemporaryFolderForLynx,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline, Preferences.SplitColour))
         {
             WriteLog = Preferences.WriteLog,
@@ -391,8 +391,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Deletes the temporary export folders of earlier runs. FinishLynx can have the last one open: it is left for next time.</summary>
     public Task CleanUpTemporaryFoldersAsync()
     {
-        var folder = Settings.EffectiveTemporaryFolder;
-        return Task.Run(() => TemporaryFolders.CleanUp(folder, keep: null));
+        var folders = new[] { Settings.EffectiveTemporaryFolder, TemporaryFolders.Default, TemporaryFolders.Legacy }.Distinct(StringComparer.Ordinal).ToList();
+        return Task.Run(() =>
+        {
+            foreach (var folder in folders)
+            {
+                TemporaryFolders.CleanUp(folder, keep: null);
+            }
+        });
     }
 
     private string ErrorText(ExportException e) => e.Failure switch

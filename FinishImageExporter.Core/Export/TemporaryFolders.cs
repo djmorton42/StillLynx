@@ -9,8 +9,14 @@ namespace FinishImageExporter.Core.Export;
 /// </summary>
 public static partial class TemporaryFolders
 {
-    /// <summary>The default temporary folder: <c>FinishImageExporter/tmp</c> in the user's local application data folder.</summary>
-    public static string Default { get; } =
+    /// <summary>
+    /// The temporary folder when FinishLynx is on this computer: <c>FinishImageExporter</c> in the system's temporary folder
+    /// (<c>%TEMP%</c> on Windows, usually <c>C:\Users\&lt;user&gt;\AppData\Local\Temp</c>).
+    /// </summary>
+    public static string Default { get; } = Path.Combine(Path.GetTempPath(), "FinishImageExporter");
+
+    /// <summary>The default of version 0.1.0 and before. Reason: its old copies are cleaned up too.</summary>
+    public static string Legacy { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinishImageExporter", "tmp");
 
     /// <summary>Makes a new export folder for a race. Two exports in the same second get <c>-2</c>, <c>-3</c>, ….</summary>

@@ -33,7 +33,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         MarginText = preferences.Margin.ToString(CultureInfo.InvariantCulture);
         FinishColour = new ColourChoice(localizer, () => _preferences.LineColour, value => Set(value, _preferences.LineColour, v => _preferences.LineColour = v, property: null));
         SplitColour = new ColourChoice(localizer, () => _preferences.SplitColour, value => Set(value, _preferences.SplitColour, v => _preferences.SplitColour = v, property: null));
-        L.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TemporaryFolderHelp));
     }
 
     public Localizer L { get; }
@@ -67,13 +66,42 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string TemporaryFolder
     {
         get => _preferences.TemporaryFolder;
-        set => Set(value.Trim(), _preferences.TemporaryFolder, v => _preferences.TemporaryFolder = v);
+        set
+        {
+            Set(value.Trim(), _preferences.TemporaryFolder, v => _preferences.TemporaryFolder = v);
+            OnPropertyChanged(nameof(OtherComputerWarning));
+        }
     }
+
+    /// <summary>True: FinishLynx is on another computer. The shared folder settings show only then.</summary>
+    public bool LynxOnOtherComputer
+    {
+        get => _preferences.LynxOnOtherComputer;
+        set
+        {
+            Set(value, _preferences.LynxOnOtherComputer, v => _preferences.LynxOnOtherComputer = v);
+            OnPropertyChanged(nameof(OtherComputerWarning));
+        }
+    }
+
+    /// <summary>What is missing for FinishLynx on another computer, or null.</summary>
+    public string? OtherComputerWarning =>
+        !LynxOnOtherComputer ? null
+        : TemporaryFolder.Length == 0 ? L["SettingsSharedFolderMissing"]
+        : TemporaryFolderForLynx.Length == 0 ? L["SettingsTemporaryForLynxMissing"]
+        : null;
+
+    /// <summary>The temporary folder as FinishLynx sees it: empty (the same path) unless FinishLynx is on another computer.</summary>
+    public string EffectiveTemporaryFolderForLynx => LynxOnOtherComputer ? _preferences.TemporaryFolderForLynx : "";
 
     public string TemporaryFolderForLynx
     {
         get => _preferences.TemporaryFolderForLynx;
-        set => Set(value.Trim(), _preferences.TemporaryFolderForLynx, v => _preferences.TemporaryFolderForLynx = v);
+        set
+        {
+            Set(value.Trim(), _preferences.TemporaryFolderForLynx, v => _preferences.TemporaryFolderForLynx = v);
+            OnPropertyChanged(nameof(OtherComputerWarning));
+        }
     }
 
     public string LynxHost
@@ -207,9 +235,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>The temporary folder the export uses: the setting, or the default.</summary>
-    public string EffectiveTemporaryFolder => _preferences.TemporaryFolder.Length > 0 ? _preferences.TemporaryFolder : TemporaryFolders.Default;
+    /// <summary>Where the race copies go: the shared folder when FinishLynx is on another computer, else the system's temporary folder.</summary>
+    public string EffectiveTemporaryFolder => LynxOnOtherComputer && _preferences.TemporaryFolder.Length > 0 ? _preferences.TemporaryFolder : TemporaryFolders.Default;
 
-    public string TemporaryFolderHelp => L.Format("SettingsTemporaryHelp", TemporaryFolders.Default);
 
     [ObservableProperty]
     public partial string? TestResult { get; private set; }
