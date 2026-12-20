@@ -60,7 +60,7 @@
   <data name="AutoExportDone" xml:space="preserve"><value>Course {0} exportée automatiquement dans {1}.</value></data>
   <data name="AutoExportFailed" xml:space="preserve"><value>L'exportation automatique de la course {0} a échoué. Elle sera refaite quand son .lif changera.</value></data>
   <data name="AutoExport" xml:space="preserve"><value>Exportation auto</value></data>
-  <data name="AutoExportHelp" xml:space="preserve"><value>Exporte chaque course dont le .lif est nouveau ou modifié (une fois stable) et qui a un fichier d'épreuve. À utiliser seulement si personne n'utilise le FinishLynx qui exporte les images : chaque exportation y ouvre une course. Désactivée à chaque démarrage.</value></data>
+  <data name="AutoExportHelp" xml:space="preserve"><value>Exporte chaque course dont le .lif est nouveau ou modifié (une fois stable) et qui a un fichier d'épreuve. À utiliser seulement si le FinishLynx qui exporte les images ne sert pas au pointage ni à la capture. Désactivée à chaque démarrage.</value></data>
   <data name="ExportOpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
   <data name="NoteNotInImage" xml:space="preserve"><value>La caméra {0} ne montre pas {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>Sur la caméra {0}, la ligne de {1} est approximative (trou de capture, ligne pointillée).</value></data>
@@ -97,7 +97,7 @@
   <data name="SettingsOutputFolderHelp" xml:space="preserve"><value>L'endroit où vont les images terminées.</value></data>
   <data name="Browse" xml:space="preserve"><value>Parcourir…</value></data>
   <data name="SettingsLynx" xml:space="preserve"><value>Contrôle à distance de FinishLynx</value></data>
-  <data name="SettingsLynxHelp" xml:space="preserve"><value>Le FinishLynx qui exporte les images. N'importe quel FinishLynx convient, pourvu que personne ne l'utilise pendant l'exportation des images : chaque exportation y ouvre une course. Activez son contrôle à distance (TCP) sur ce port.</value></data>
+  <data name="SettingsLynxHelp" xml:space="preserve"><value>Le FinishLynx qui exporte les images. Utilisez seulement un FinishLynx qui ne sert pas au pointage ni à la capture. Activez son contrôle à distance (TCP) sur ce port.</value></data>
   <data name="SettingsHost" xml:space="preserve"><value>_Hôte</value></data>
   <data name="SettingsPort" xml:space="preserve"><value>_Port</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Tester</value></data>

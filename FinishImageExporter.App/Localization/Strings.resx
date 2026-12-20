@@ -60,7 +60,7 @@
   <data name="AutoExportDone" xml:space="preserve"><value>Race {0} exported automatically to {1}.</value></data>
   <data name="AutoExportFailed" xml:space="preserve"><value>Automatic export of race {0} failed; it is tried again when its .lif changes.</value></data>
   <data name="AutoExport" xml:space="preserve"><value>Auto-export</value></data>
-  <data name="AutoExportHelp" xml:space="preserve"><value>Exports each race whose .lif is new or changed (once it has settled) and has an event file. Use it only when nobody uses the FinishLynx that exports the images: each export opens a race in it. Off each time the app starts.</value></data>
+  <data name="AutoExportHelp" xml:space="preserve"><value>Exports each race whose .lif is new or changed (once it has settled) and has an event file. Use it only when the FinishLynx that exports the images is not being used for scoring or capturing. Off each time the app starts.</value></data>
   <data name="ExportOpenFolder" xml:space="preserve"><value>Open Folder</value></data>
   <data name="NoteNotInImage" xml:space="preserve"><value>Camera {0} does not show {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>On camera {0}, the line of {1} is approximate (capture gap, dashed line).</value></data>
@@ -97,7 +97,7 @@
   <data name="SettingsOutputFolderHelp" xml:space="preserve"><value>Where the finished images go.</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse…</value></data>
   <data name="SettingsLynx" xml:space="preserve"><value>FinishLynx remote control</value></data>
-  <data name="SettingsLynxHelp" xml:space="preserve"><value>The FinishLynx that exports the images. Any FinishLynx will do, as long as nobody uses it while images are exported: each export opens a race in it. Turn on its remote control (TCP) on this port.</value></data>
+  <data name="SettingsLynxHelp" xml:space="preserve"><value>The FinishLynx that exports the images. Only use a FinishLynx that is not being used for scoring or capturing. Turn on its remote control (TCP) on this port.</value></data>
   <data name="SettingsHost" xml:space="preserve"><value>_Host</value></data>
   <data name="SettingsPort" xml:space="preserve"><value>_Port</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
