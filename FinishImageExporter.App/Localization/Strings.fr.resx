@@ -51,12 +51,11 @@
   <data name="EventsFolderMissing" xml:space="preserve"><value>Le dossier des épreuves {0} n'existe pas.</value></data>
   <data name="OutputFolderNotSet" xml:space="preserve"><value>Le dossier de sortie n'est pas défini.</value></data>
   <data name="OutputFolderMissing" xml:space="preserve"><value>Le dossier de sortie {0} n'existe pas.</value></data>
-  <data name="ProgressCopying" xml:space="preserve"><value>Copie de {0}…</value></data>
+  <data name="ProgressReading" xml:space="preserve"><value>Lecture des résultats de {0}…</value></data>
   <data name="ProgressConnecting" xml:space="preserve"><value>Connexion à FinishLynx…</value></data>
   <data name="ProgressOpening" xml:space="preserve"><value>Ouverture de l'épreuve dans FinishLynx…</value></data>
   <data name="ProgressFindingCameras" xml:space="preserve"><value>Recherche des caméras…</value></data>
   <data name="ProgressCamera" xml:space="preserve"><value>Caméra {0} sur {1}…</value></data>
-  <data name="ProgressCleaningUp" xml:space="preserve"><value>Nettoyage…</value></data>
   <data name="ExportDone" xml:space="preserve"><value>Course {0} exportée dans {1}.</value></data>
   <data name="AutoExportDone" xml:space="preserve"><value>Course {0} exportée automatiquement dans {1}.</value></data>
   <data name="AutoExportFailed" xml:space="preserve"><value>L'exportation automatique de la course {0} a échoué. Elle sera refaite quand son .lif changera.</value></data>
@@ -66,9 +65,7 @@
   <data name="NoteNotInImage" xml:space="preserve"><value>La caméra {0} ne montre pas {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>Sur la caméra {0}, la ligne de {1} est approximative (trou de capture, ligne pointillée).</value></data>
   <data name="NoteNoFinishers" xml:space="preserve"><value>La course n'a aucun temps, donc les images n'ont aucune ligne.</value></data>
-  <data name="ErrorTemporaryFolder" xml:space="preserve"><value>Impossible de créer le dossier temporaire.</value></data>
-  <data name="ErrorCopy" xml:space="preserve"><value>Impossible de copier les fichiers de la course.</value></data>
-  <data name="ErrorReadResults" xml:space="preserve"><value>Impossible de lire les résultats copiés.</value></data>
+  <data name="ErrorReadResults" xml:space="preserve"><value>Impossible de lire les fichiers de la course.</value></data>
   <data name="ErrorConnect" xml:space="preserve"><value>Impossible de se connecter à FinishLynx à {0}.</value></data>
   <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx n'a pas ouvert l'épreuve.</value></data>
   <data name="ErrorNoImage" xml:space="preserve"><value>L'épreuve n'a aucune image.</value></data>
@@ -76,7 +73,6 @@
   <data name="ErrorExportImage" xml:space="preserve"><value>FinishLynx n'a pas exporté la caméra {0}.</value></data>
   <data name="ErrorWriteImage" xml:space="preserve"><value>Impossible d'écrire l'image de la caméra {0}.</value></data>
   <data name="ErrorUnexpected" xml:space="preserve"><value>L'exportation s'est arrêtée.</value></data>
-  <data name="ErrorCopyKept" xml:space="preserve"><value>La copie est conservée dans {0}.</value></data>
   <data name="ErrorSeeLog" xml:space="preserve"><value>L'onglet Journal montre les commandes envoyées à FinishLynx et ses réponses.</value></data>
   <data name="TabLog" xml:space="preserve"><value>Journal</value></data>
   <data name="LogNone" xml:space="preserve"><value>Pas encore de journal. Chaque exportation de cette course en écrit un.</value></data>
@@ -114,14 +110,9 @@
   <data name="TestFailed" xml:space="preserve"><value>Connexion impossible. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>Le port est un nombre de 1 à 65535.</value></data>
   <data name="SettingsOtherComputer" xml:space="preserve"><value>FinishLynx tourne sur un autre _ordinateur</value></data>
-  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>Laissez cette case décochée si cette application et le FinishLynx de rendu tournent sur le même ordinateur. Les copies des courses vont alors dans le dossier temporaire du système.</value></data>
-  <data name="SettingsOtherComputerExplain" xml:space="preserve"><value>FinishLynx ouvre une copie de chaque course faite par cette application. Avec FinishLynx sur un autre ordinateur, les copies doivent aller dans un dossier partagé entre les deux ordinateurs. Indiquez le chemin de ce dossier tel que chaque ordinateur le voit.</value></data>
-  <data name="SettingsSharedFolder" xml:space="preserve"><value>Dossier partagé sur _cet ordinateur</value></data>
-  <data name="SettingsSharedFolderHelp" xml:space="preserve"><value>Par exemple Z:\FinishImageTmp, un lecteur réseau.</value></data>
-  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Même dossier sur l'ordinateur _FinishLynx</value></data>
-  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>Par exemple C:\Lynx\FinishImageTmp.</value></data>
-  <data name="SettingsSharedFolderMissing" xml:space="preserve"><value>Choisissez le dossier partagé sur cet ordinateur.</value></data>
-  <data name="SettingsTemporaryForLynxMissing" xml:space="preserve"><value>Indiquez le chemin du dossier sur l'ordinateur FinishLynx.</value></data>
+  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>FinishLynx ouvre chaque course dans le dossier des événements et écrit les images exportées dans son dossier de sortie, qui doit être le dossier des résultats. Sur un autre ordinateur, les deux dossiers doivent être partagés avec celui-ci.</value></data>
+  <data name="SettingsEventsForLynx" xml:space="preserve"><value>Dossier des événements sur l'ordinateur _FinishLynx</value></data>
+  <data name="SettingsEventsForLynxHelp" xml:space="preserve"><value>Par exemple C:\Lynx\Events. Laissez vide si FinishLynx le voit par le même chemin que cet ordinateur.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Rogner autour de l'arrivée</value></data>
   <data name="SettingsFull" xml:space="preserve"><value>Image _complète</value></data>

@@ -43,7 +43,7 @@ public sealed class ExportLogsTests : IDisposable
     [Fact]
     public void The_log_of_an_export_folder_has_its_name()
     {
-        Assert.Equal(Path.Combine("logs", "38D-20261217-101500.log"), ExportLogs.PathFor("logs", Path.Combine("tmp", "38D-20261217-101500")));
+        Assert.Equal(Path.Combine("logs", "38D-20261217-101500.log"), ExportLogs.PathFor("logs", "38D-20261217-101500"));
     }
 
     [Fact]

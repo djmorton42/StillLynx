@@ -63,46 +63,22 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Set(value.Trim(), _preferences.OutputFolder, v => _preferences.OutputFolder = v);
     }
 
-    public string TemporaryFolder
-    {
-        get => _preferences.TemporaryFolder;
-        set
-        {
-            Set(value.Trim(), _preferences.TemporaryFolder, v => _preferences.TemporaryFolder = v);
-            OnPropertyChanged(nameof(OtherComputerWarning));
-        }
-    }
-
-    /// <summary>True: FinishLynx is on another computer. The shared folder settings show only then.</summary>
+    /// <summary>True: FinishLynx is on another computer. The setting for its path to the events folder shows only then.</summary>
     public bool LynxOnOtherComputer
     {
         get => _preferences.LynxOnOtherComputer;
-        set
-        {
-            Set(value, _preferences.LynxOnOtherComputer, v => _preferences.LynxOnOtherComputer = v);
-            OnPropertyChanged(nameof(OtherComputerWarning));
-        }
+        set => Set(value, _preferences.LynxOnOtherComputer, v => _preferences.LynxOnOtherComputer = v);
     }
 
-    /// <summary>What is missing for FinishLynx on another computer, or null.</summary>
-    public string? OtherComputerWarning =>
-        !LynxOnOtherComputer ? null
-        : TemporaryFolder.Length == 0 ? L["SettingsSharedFolderMissing"]
-        : TemporaryFolderForLynx.Length == 0 ? L["SettingsTemporaryForLynxMissing"]
-        : null;
-
-    /// <summary>The temporary folder as FinishLynx sees it: empty (the same path) unless FinishLynx is on another computer.</summary>
-    public string EffectiveTemporaryFolderForLynx => LynxOnOtherComputer ? _preferences.TemporaryFolderForLynx : "";
-
-    public string TemporaryFolderForLynx
+    /// <summary>The events folder as the FinishLynx computer sees it, or empty for the same path.</summary>
+    public string EventsFolderForLynx
     {
-        get => _preferences.TemporaryFolderForLynx;
-        set
-        {
-            Set(value.Trim(), _preferences.TemporaryFolderForLynx, v => _preferences.TemporaryFolderForLynx = v);
-            OnPropertyChanged(nameof(OtherComputerWarning));
-        }
+        get => _preferences.EventsFolderForLynx;
+        set => Set(value.Trim(), _preferences.EventsFolderForLynx, v => _preferences.EventsFolderForLynx = v);
     }
+
+    /// <summary>The events folder as FinishLynx sees it: empty (the same path) unless FinishLynx is on another computer.</summary>
+    public string EffectiveEventsFolderForLynx => LynxOnOtherComputer ? _preferences.EventsFolderForLynx : "";
 
     public string LynxHost
     {
@@ -234,10 +210,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => CropToFinish = !value;
     }
 
-    /// <summary>The temporary folder the export uses: the setting, or the default.</summary>
-    /// <summary>Where the race copies go: the shared folder when FinishLynx is on another computer, else the system's temporary folder.</summary>
-    public string EffectiveTemporaryFolder => LynxOnOtherComputer && _preferences.TemporaryFolder.Length > 0 ? _preferences.TemporaryFolder : TemporaryFolders.Default;
-
 
     [ObservableProperty]
     public partial string? TestResult { get; private set; }
@@ -278,15 +250,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (await _dialogs.PickFolderAsync(L["SettingsOutputFolder"].Replace("_", "", StringComparison.Ordinal), OutputFolder) is { } folder)
         {
             OutputFolder = folder;
-        }
-    }
-
-    [RelayCommand]
-    private async Task BrowseTemporaryFolder()
-    {
-        if (await _dialogs.PickFolderAsync(L["SettingsTemporaryFolder"].Replace("_", "", StringComparison.Ordinal), EffectiveTemporaryFolder) is { } folder)
-        {
-            TemporaryFolder = folder;
         }
     }
 
@@ -350,11 +313,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (property is not null)
         {
             OnPropertyChanged(property);
-        }
-
-        if (property is nameof(TemporaryFolder))
-        {
-            OnPropertyChanged(nameof(EffectiveTemporaryFolder));
         }
 
         Changed?.Invoke(this, EventArgs.Empty);

@@ -2,9 +2,8 @@ namespace FinishImageExporter.Core.Export;
 
 /// <summary>A finished export.</summary>
 /// <param name="Files">The finished images in the output folder, one per camera window.</param>
-/// <param name="ExportFolder">The temporary export folder that FinishLynx has open.</param>
 /// <param name="Cameras">The notes of each camera: how many lines, the marks not in the image, the approximate marks.</param>
-public sealed record ExportResult(IReadOnlyList<string> Files, string ExportFolder, IReadOnlyList<CameraNotes> Cameras);
+public sealed record ExportResult(IReadOnlyList<string> Files, IReadOnlyList<CameraNotes> Cameras);
 
 /// <param name="Window">The window number, from 1.</param>
 /// <param name="File">The finished image of this camera.</param>

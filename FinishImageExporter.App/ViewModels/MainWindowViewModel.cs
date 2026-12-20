@@ -300,8 +300,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 var images = ImagesIn(outputFolder);
                 var logs = ExportLogs.List(logFolder);
                 return races.Select(race => (Race: race, Event: EventFiles.Find(events, race),
-                    Images: images.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[],
-                    Logs: logs.TryGetValue(TemporaryFolders.SafeName(race.RaceNumber), out var raceLogs) ? raceLogs : (IReadOnlyList<ExportLog>)[])).ToList();
+                    Images: images.TryGetValue(LynxPaths.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[],
+                    Logs: logs.TryGetValue(LynxPaths.SafeName(race.RaceNumber), out var raceLogs) ? raceLogs : (IReadOnlyList<ExportLog>)[])).ToList();
             });
             SyncRaces(rows);
         }
@@ -409,7 +409,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
-        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Settings.EffectiveTemporaryFolder, Settings.EffectiveTemporaryFolderForLynx,
+        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Preferences.EventsFolder, Settings.EffectiveEventsFolderForLynx,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline, Preferences.SplitColour))
         {
             LogFolder = Preferences.WriteLog ? LogFolder : null,
@@ -450,7 +450,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (ExportException e)
         {
-            Finish(() => ShowError((automatic ? L.Format("AutoExportFailed", raceNumber) + " " : "") + ErrorText(e) + " " + e.Detail + (e.ExportFolder is { } folder ? " " + L.Format("ErrorCopyKept", folder) + (Preferences.WriteLog ? " " + L["ErrorSeeLog"] : "") : "")));
+            Finish(() => ShowError((automatic ? L.Format("AutoExportFailed", raceNumber) + " " : "") + ErrorText(e) + " " + e.Detail + (Preferences.WriteLog ? " " + L["ErrorSeeLog"] : "")));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -465,10 +465,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return exported;
     }
 
-    /// <summary>Deletes the temporary export folders of earlier runs. FinishLynx can have the last one open: it is left for next time.</summary>
+    /// <summary>Deletes the race copies that versions 0.1.x left. FinishLynx can still have one open: it is left for next time.</summary>
     public Task CleanUpTemporaryFoldersAsync()
     {
-        var folders = new[] { Settings.EffectiveTemporaryFolder, TemporaryFolders.Default, TemporaryFolders.Legacy }.Distinct(StringComparer.Ordinal).ToList();
+        var folders = new[] { TemporaryFolders.Default, TemporaryFolders.Legacy };
         return Task.Run(() =>
         {
             foreach (var folder in folders)
@@ -480,8 +480,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private string ErrorText(ExportException e) => e.Failure switch
     {
-        ExportFailure.TemporaryFolder => L["ErrorTemporaryFolder"],
-        ExportFailure.Copy => L["ErrorCopy"],
         ExportFailure.ReadResults => L["ErrorReadResults"],
         ExportFailure.Connect => L.Format("ErrorConnect", $"{Preferences.LynxHost}:{Preferences.LynxPort.ToString(CultureInfo.InvariantCulture)}"),
         ExportFailure.OpenEvent => L["ErrorOpenEvent"],
@@ -494,12 +492,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void ShowProgress(ExportProgress progress) => ShowMessage(MessageKind.Info, progress.Stage switch
     {
-        ExportStage.Copying => L.Format("ProgressCopying", progress.RaceNumber),
+        ExportStage.ReadingResults => L.Format("ProgressReading", progress.RaceNumber),
         ExportStage.Connecting => L["ProgressConnecting"],
         ExportStage.OpeningEvent => L["ProgressOpening"],
         ExportStage.FindingCameras => L["ProgressFindingCameras"],
-        ExportStage.Camera => L.Format("ProgressCamera", progress.Window, progress.WindowCount),
-        _ => L["ProgressCleaningUp"],
+        _ => L.Format("ProgressCamera", progress.Window, progress.WindowCount),
     }, hasFolder: false);
 
     private void ShowDone(string raceNumber, LifRace race, ExportResult result, bool automatic)

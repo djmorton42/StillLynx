@@ -8,15 +8,15 @@ namespace FinishImageExporter.Core.Export;
 /// The folder where the render FinishLynx writes its results (<c>.lif</c>), as this computer sees it: the results folder.
 /// <c>ImageExport</c> accepts only a file name, and writes the image there.
 /// </param>
-/// <param name="TemporaryFolder">Where events are copied for FinishLynx, as this computer sees it.</param>
-/// <param name="TemporaryFolderForLynx">The same folder as the render FinishLynx sees it, or empty if it is the same path.</param>
-public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder, string TemporaryFolder, string TemporaryFolderForLynx, RenderOptions Render)
+/// <param name="EventsFolder">The events folder (<c>.evn</c>, <c>.iNN</c>) as this computer sees it.</param>
+/// <param name="EventsFolderForLynx">The same folder as the render FinishLynx sees it, or empty if it is the same path.</param>
+public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder, string EventsFolder, string EventsFolderForLynx, RenderOptions Render)
 {
     /// <summary>How long to wait for the connection to FinishLynx.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>The wait between two tries of a copy that failed. Reason: FinishLynx can have a file open for a moment.</summary>
-    public TimeSpan CopyRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
+    /// <summary>The wait between two tries of a <c>.lif</c> read that failed. Reason: FinishLynx can have the file locked for a moment.</summary>
+    public TimeSpan ReadRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>The label of a finish line: a <see cref="Core.Render.LabelTemplate"/>.</summary>
     public string FinishLabel { get; init; } = Core.Render.LabelTemplate.DefaultFinish;

@@ -21,8 +21,6 @@ internal sealed record FakeWindow(int Width, int Height, double Rate, TimeSpan F
 /// <param name="toLocal">Turns a path as FinishLynx sees it into a local path.</param>
 internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> windows, Func<string, string>? toLocal = null) : ILynxRemote
 {
-    private string? _last;
-
     private readonly Func<string, string> _toLocal = toLocal ?? (path => path);
     private readonly Dictionary<int, (int X, TimeSpan Time)> _hash = [];
     private bool _eventOpen;
@@ -40,24 +38,8 @@ internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> wi
     /// <summary>If set, ImageExport writes an image this much wider than the window.</summary>
     public int ExtraWidth { get; init; }
 
-    /// <summary>If true, each command runs again when the next one comes, as the real FinishLynx does with the line feed after a command.</summary>
-    public bool Repeats { get; init; }
-
     public Task<LynxReply> SendAsync(string command, CancellationToken cancellationToken = default)
     {
-        if (Repeats && _last is not null)
-        {
-            try
-            {
-                Run(_last);
-            }
-            catch (LynxRemoteException)
-            {
-                // The repeat's reply is skipped by the real client.
-            }
-        }
-
-        _last = command;
         Commands.Add(command);
         return Run(command);
     }

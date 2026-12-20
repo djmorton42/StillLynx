@@ -18,19 +18,16 @@ public sealed class UserPreferences
     /// <summary>The remote-control port of the render FinishLynx.</summary>
     public int LynxPort { get; set; } = 7001;
 
-    /// <summary>True: each export writes remote-control.log to its temporary folder.</summary>
+    /// <summary>True: each export writes a log of its remote-control commands to the log folder.</summary>
     public bool WriteLog { get; set; } = true;
 
     /// <summary>Where the finished images go.</summary>
     public string OutputFolder { get; set; } = "";
 
-    /// <summary>Where events are copied for FinishLynx. Empty: the default in the local application data folder.</summary>
-    public string TemporaryFolder { get; set; } = "";
+    /// <summary>The events folder as the render FinishLynx sees it. Empty: the same path. Only when FinishLynx is on another computer.</summary>
+    public string EventsFolderForLynx { get; set; } = "";
 
-    /// <summary>The temporary folder as the render FinishLynx sees it. Empty: the same path. Only when the app runs on another computer.</summary>
-    public string TemporaryFolderForLynx { get; set; } = "";
-
-    /// <summary>True: the render FinishLynx is on another computer, so the temporary folder is a shared folder and <see cref="TemporaryFolderForLynx"/> is its path there.</summary>
+    /// <summary>True: the render FinishLynx is on another computer, and <see cref="EventsFolderForLynx"/> applies.</summary>
     public bool LynxOnOtherComputer { get; set; }
 
     /// <summary>True: crop around the finish. False: the full image.</summary>

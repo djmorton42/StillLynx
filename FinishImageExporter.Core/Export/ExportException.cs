@@ -3,13 +3,7 @@ namespace FinishImageExporter.Core.Export;
 /// <summary>Why an export stopped.</summary>
 public enum ExportFailure
 {
-    /// <summary>The temporary export folder could not be made.</summary>
-    TemporaryFolder,
-
-    /// <summary>A file of the race could not be copied.</summary>
-    Copy,
-
-    /// <summary>The event has no <c>.evn</c> or the <c>.lif</c> has no race.</summary>
+    /// <summary>The <c>.lif</c> cannot be read or has no race, or the <c>.evn</c> is missing.</summary>
     ReadResults,
 
     /// <summary>No connection to FinishLynx.</summary>
@@ -42,7 +36,4 @@ public sealed class ExportException(ExportFailure failure, string detail, int wi
     public int Window { get; } = window;
 
     public string Detail { get; } = detail;
-
-    /// <summary>The temporary export folder, if it was made. It stays, for diagnosis.</summary>
-    public string? ExportFolder { get; init; }
 }

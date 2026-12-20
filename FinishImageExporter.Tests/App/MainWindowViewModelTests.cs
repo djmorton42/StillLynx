@@ -26,7 +26,6 @@ public class MainWindowViewModelTests : IDisposable
                 ResultsFolder = Folder("lynx"),
                 EventsFolder = Folder("lynx"),
                 OutputFolder = Folder("out"),
-                TemporaryFolder = Folder("tmp"),
             });
         }
 

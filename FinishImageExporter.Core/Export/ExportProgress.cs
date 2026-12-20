@@ -3,12 +3,11 @@ namespace FinishImageExporter.Core.Export;
 /// <summary>The step that an export is at.</summary>
 public enum ExportStage
 {
-    Copying,
+    ReadingResults,
     Connecting,
     OpeningEvent,
     FindingCameras,
     Camera,
-    CleaningUp,
 }
 
 /// <summary>Progress of an export, for the message bar.</summary>

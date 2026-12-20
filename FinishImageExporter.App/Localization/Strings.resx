@@ -51,12 +51,11 @@
   <data name="EventsFolderMissing" xml:space="preserve"><value>The events folder {0} does not exist.</value></data>
   <data name="OutputFolderNotSet" xml:space="preserve"><value>The output folder is not set.</value></data>
   <data name="OutputFolderMissing" xml:space="preserve"><value>The output folder {0} does not exist.</value></data>
-  <data name="ProgressCopying" xml:space="preserve"><value>Copying {0}…</value></data>
+  <data name="ProgressReading" xml:space="preserve"><value>Reading the results of {0}…</value></data>
   <data name="ProgressConnecting" xml:space="preserve"><value>Connecting to FinishLynx…</value></data>
   <data name="ProgressOpening" xml:space="preserve"><value>Opening the event in FinishLynx…</value></data>
   <data name="ProgressFindingCameras" xml:space="preserve"><value>Finding the cameras…</value></data>
   <data name="ProgressCamera" xml:space="preserve"><value>Camera {0} of {1}…</value></data>
-  <data name="ProgressCleaningUp" xml:space="preserve"><value>Cleaning up…</value></data>
   <data name="ExportDone" xml:space="preserve"><value>Race {0} exported to {1}.</value></data>
   <data name="AutoExportDone" xml:space="preserve"><value>Race {0} exported automatically to {1}.</value></data>
   <data name="AutoExportFailed" xml:space="preserve"><value>Automatic export of race {0} failed; it is tried again when its .lif changes.</value></data>
@@ -66,9 +65,7 @@
   <data name="NoteNotInImage" xml:space="preserve"><value>Camera {0} does not show {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>On camera {0}, the line of {1} is approximate (capture gap, dashed line).</value></data>
   <data name="NoteNoFinishers" xml:space="preserve"><value>The race has no times, so the images have no lines.</value></data>
-  <data name="ErrorTemporaryFolder" xml:space="preserve"><value>Could not make the temporary folder.</value></data>
-  <data name="ErrorCopy" xml:space="preserve"><value>Could not copy the race files.</value></data>
-  <data name="ErrorReadResults" xml:space="preserve"><value>Could not read the copied results.</value></data>
+  <data name="ErrorReadResults" xml:space="preserve"><value>Could not read the race files.</value></data>
   <data name="ErrorConnect" xml:space="preserve"><value>Could not connect to FinishLynx at {0}.</value></data>
   <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx did not open the event.</value></data>
   <data name="ErrorNoImage" xml:space="preserve"><value>The event has no image.</value></data>
@@ -76,7 +73,6 @@
   <data name="ErrorExportImage" xml:space="preserve"><value>FinishLynx did not export camera {0}.</value></data>
   <data name="ErrorWriteImage" xml:space="preserve"><value>Could not write the image of camera {0}.</value></data>
   <data name="ErrorUnexpected" xml:space="preserve"><value>The export stopped.</value></data>
-  <data name="ErrorCopyKept" xml:space="preserve"><value>The copy is kept in {0}.</value></data>
   <data name="ErrorSeeLog" xml:space="preserve"><value>The Log tab shows the commands sent to FinishLynx and its replies.</value></data>
   <data name="TabLog" xml:space="preserve"><value>Log</value></data>
   <data name="LogNone" xml:space="preserve"><value>No log yet. Each export of this race writes one.</value></data>
@@ -114,14 +110,9 @@
   <data name="TestFailed" xml:space="preserve"><value>Could not connect. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>The port is a number from 1 to 65535.</value></data>
   <data name="SettingsOtherComputer" xml:space="preserve"><value>FinishLynx runs on another _computer</value></data>
-  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>Leave this off when this app and the render FinishLynx run on the same computer: the race copies then go in the system's temporary folder.</value></data>
-  <data name="SettingsOtherComputerExplain" xml:space="preserve"><value>FinishLynx opens a copy of each race that this app makes. With FinishLynx on another computer, the copies must go in a folder shared between the two computers. Give that folder's path as each computer sees it.</value></data>
-  <data name="SettingsSharedFolder" xml:space="preserve"><value>Shared folder on _this computer</value></data>
-  <data name="SettingsSharedFolderHelp" xml:space="preserve"><value>For example Z:\FinishImageTmp, a network drive.</value></data>
-  <data name="SettingsTemporaryForLynx" xml:space="preserve"><value>Same folder on the _FinishLynx computer</value></data>
-  <data name="SettingsTemporaryForLynxHelp" xml:space="preserve"><value>For example C:\Lynx\FinishImageTmp.</value></data>
-  <data name="SettingsSharedFolderMissing" xml:space="preserve"><value>Choose the shared folder on this computer.</value></data>
-  <data name="SettingsTemporaryForLynxMissing" xml:space="preserve"><value>Enter the folder's path on the FinishLynx computer.</value></data>
+  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>FinishLynx opens each race from the events folder and writes exported images to its output folder, which must be the results folder. On another computer, both folders must be shared with this one.</value></data>
+  <data name="SettingsEventsForLynx" xml:space="preserve"><value>Events folder on the _FinishLynx computer</value></data>
+  <data name="SettingsEventsForLynxHelp" xml:space="preserve"><value>For example C:\Lynx\Events. Leave empty if FinishLynx sees it by the same path as this computer.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Crop around the finish</value></data>
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>

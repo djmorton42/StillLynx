@@ -8,16 +8,14 @@ using SkiaSharp;
 namespace FinishImageExporter.Core.Export;
 
 /// <summary>
-/// Makes the finish images of one race: copies the event, has the render FinishLynx open the copy and export each camera,
+/// Makes the finish images of one race: has the render FinishLynx open the race's event and export each camera,
 /// and draws a line at each skater's finish time. One export at a time.
 /// </summary>
 /// <param name="connect">Opens a connection to the render FinishLynx, with the timeout and the log of the export. Tests give a fake.</param>
 /// <param name="localNow">The local time now.</param>
-/// <param name="deleteFolder">Deletes a folder and all in it, for the cleanup. Tests give their own.</param>
 public sealed class FinishImageExport(
     Func<TimeSpan, RemoteLog, CancellationToken, Task<ILynxRemote>> connect,
-    Func<DateTime>? localNow = null,
-    Action<string>? deleteFolder = null)
+    Func<DateTime>? localNow = null)
 {
     /// <summary>The most camera windows the export looks for.</summary>
     public const int MaxWindows = 9;
@@ -28,41 +26,28 @@ public sealed class FinishImageExport(
     public static Func<TimeSpan, RemoteLog, CancellationToken, Task<ILynxRemote>> Tcp(string host, int port) =>
         async (timeout, log, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken, log).ConfigureAwait(false);
 
-    /// <summary>The log of the remote-control connection in each export folder.</summary>
-
     /// <param name="lifFile">The <c>.lif</c> of the race in the results folder.</param>
-    /// <param name="eventFile">The <c>.evn</c> of the race in the events folder.</param>
-    /// <exception cref="ExportException">A step failed. The temporary export folder stays.</exception>
+    /// <param name="eventFile">The <c>.evn</c> of the race in the events folder. FinishLynx opens it where it is.</param>
+    /// <exception cref="ExportException">A step failed.</exception>
     public async Task<ExportResult> RunAsync(string lifFile, string eventFile, string raceNumber, ExportSettings settings,
         IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var exportTime = _localNow();
-
-        // 1. A new temporary export folder.
-        string folder;
-        try
-        {
-            folder = TemporaryFolders.Create(settings.TemporaryFolder, raceNumber, exportTime);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            throw new ExportException(ExportFailure.TemporaryFolder, $"Could not make a folder in {settings.TemporaryFolder}: {e.Message}", inner: e);
-        }
-
+        var exportId = ExportLogs.NewId(settings.LogFolder, raceNumber, exportTime);
         var log = new RemoteLog();
         log.Note($"Export of race {raceNumber}: {lifFile}, {eventFile}");
         try
         {
-            return await RunInFolderAsync(folder, lifFile, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
+            return await RunCoreAsync(exportId, lifFile, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
         }
         catch (ExportException e)
         {
             log.Note($"Export stopped ({e.Failure}): {e.Detail}");
-            throw new ExportException(e.Failure, e.Detail, e.Window, e.InnerException) { ExportFolder = folder };
+            throw;
         }
         finally
         {
-            DeleteStrayExports(settings.LynxOutputFolder, folder, log);
+            DeleteExports(settings.LynxOutputFolder, exportId, log);
             if (settings.LogFolder is { } logFolder)
             {
                 try
@@ -74,37 +59,23 @@ public sealed class FinishImageExport(
                     // TryWriteTo fails too, and a log must not stop the export.
                 }
 
-                log.TryWriteTo(ExportLogs.PathFor(logFolder, folder));
+                log.TryWriteTo(ExportLogs.PathFor(logFolder, exportId));
                 ExportLogs.Prune(logFolder);
             }
         }
     }
 
-    private async Task<ExportResult> RunInFolderAsync(string folder, string lifFile, string eventFile, string raceNumber, DateTime exportTime,
+    private async Task<ExportResult> RunCoreAsync(string exportId, string lifFile, string eventFile, string raceNumber, DateTime exportTime,
         ExportSettings settings, RemoteLog log, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
     {
-        // 2. Copy the .lif, the .evn and the images. The event and its images are named after the race: 38D.evn, 38D.i01, ….
-        // Reason: a path without spaces or parentheses is the safest for EventOpen. FinishLynx finds the images by the base name of the event.
-        var copyName = TemporaryFolders.SafeName(raceNumber);
-        progress?.Report(new ExportProgress(ExportStage.Copying, raceNumber));
-        string[] sources;
-        try
+        // 1. The marks come from the .lif, read once. Reason: all lines then come from the same moment.
+        progress?.Report(new ExportProgress(ExportStage.ReadingResults, raceNumber));
+        var race = await ReadRaceAsync(lifFile, settings.ReadRetryDelay, cancellationToken).ConfigureAwait(false);
+        if (!File.Exists(eventFile))
         {
-            sources = [lifFile, eventFile, .. EventFiles.ImageFiles(eventFile)];
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new ExportException(ExportFailure.Copy, $"Could not list the images of {eventFile}: {e.Message}", inner: e);
+            throw new ExportException(ExportFailure.ReadResults, $"{eventFile} does not exist.");
         }
 
-        foreach (var source in sources)
-        {
-            var name = source == lifFile ? Path.GetFileName(source) : copyName + Path.GetExtension(source).ToLowerInvariant();
-            await CopyAsync(source, Path.Combine(folder, name), settings.CopyRetryDelay, cancellationToken).ConfigureAwait(false);
-        }
-
-        // 3. The marks come from the copied .lif. Reason: the times and the image then come from the same moment.
-        var race = ReadRace(Path.Combine(folder, Path.GetFileName(lifFile)));
         // A finish line for each result with a time; a split line at each last split, if asked. A split not on an image is left out without a note.
         var marks = race.Finishers
             .Select(result => (Time: result.TimeValue!.Value, Label: LabelTemplate.Format(settings.FinishLabel, result), Kind: MarkKind.Finish))
@@ -118,7 +89,7 @@ public sealed class FinishImageExport(
             .Select(result => string.Format(CultureInfo.InvariantCulture, settings.Texts.NoTime, result.Place.Length > 0 ? result.Place : settings.Texts.NoPlace, Skater(result)))
             .ToList();
 
-        // 4. Connect.
+        // 2. Connect.
         progress?.Report(new ExportProgress(ExportStage.Connecting, raceNumber));
         ILynxRemote remote;
         try
@@ -132,12 +103,12 @@ public sealed class FinishImageExport(
 
         await using var _ = remote;
 
-        // 5. Open the copy.
+        // 3. Open the event where it is.
         progress?.Report(new ExportProgress(ExportStage.OpeningEvent, raceNumber));
-        var copiedEvent = Path.Combine(folder, copyName + ".evn");
-        await Step(ExportFailure.OpenEvent, 0, () => remote.EventOpenAsync(ForLynx(copiedEvent, settings), cancellationToken)).ConfigureAwait(false);
+        var eventForLynx = LynxPaths.ForLynx(eventFile, settings.EventsFolder, settings.EventsFolderForLynx);
+        await Step(ExportFailure.OpenEvent, 0, () => remote.EventOpenAsync(eventForLynx, cancellationToken)).ConfigureAwait(false);
 
-        // 6. The windows: ImageGetInfo for 1, 2, … until one does not reply Ok.
+        // 4. The windows: ImageGetInfo for 1, 2, … until one does not reply Ok.
         progress?.Report(new ExportProgress(ExportStage.FindingCameras, raceNumber));
         var windowCount = 0;
         while (windowCount < MaxWindows)
@@ -162,7 +133,7 @@ public sealed class FinishImageExport(
             throw new ExportException(ExportFailure.NoImage, "ImageGetInfo did not reply Ok for window 1.");
         }
 
-        // 7. Each window.
+        // 5. Each window.
         var files = new List<string>();
         var cameras = new List<CameraNotes>();
         for (var window = 1; window <= windowCount; window++)
@@ -215,12 +186,10 @@ public sealed class FinishImageExport(
             }
 
             // ImageExport accepts only a file name: FinishLynx writes it to its output folder, where it writes the .lif files.
-            // The name is unique to this export; the image is moved into the export folder at once.
-            var exportName = ExportName(folder, w);
-            var exported = Path.Combine(folder, $"cam{w}.jpg");
+            // The name is unique to this export; the image is deleted from there when the export ends.
+            var exportName = ExportName(exportId, w);
             await Step(ExportFailure.ExportImage, w, () => remote.ExportAsync(w, exportName, cancellationToken)).ConfigureAwait(false);
-            await MoveExportAsync(Path.Combine(settings.LynxOutputFolder, exportName + ".jpg"), exported, w, cancellationToken).ConfigureAwait(false);
-            using var image = await ReadExportAsync(exported, w, info.Width.Value, info.Height.Value, cancellationToken).ConfigureAwait(false);
+            using var image = await ReadExportAsync(Path.Combine(settings.LynxOutputFolder, exportName + ".jpg"), w, info.Width.Value, info.Height.Value, cancellationToken).ConfigureAwait(false);
 
             string[] header =
             [
@@ -234,59 +203,22 @@ public sealed class FinishImageExport(
                 .. approximate.Select(label => string.Format(CultureInfo.InvariantCulture, settings.Texts.Approximate, label)),
             ];
             var (jpeg, _) = FinishImageRenderer.Render(image, drawn, header, footer, settings.Render);
-            var output = Path.Combine(settings.OutputFolder, $"{TemporaryFolders.SafeName(raceNumber)}-cam{w}.jpg");
+            var output = Path.Combine(settings.OutputFolder, $"{LynxPaths.SafeName(raceNumber)}-cam{w}.jpg");
             WriteOutput(output, jpeg, w);
             files.Add(output);
             cameras.Add(new CameraNotes(w, output, drawn.Count(mark => mark.Kind == MarkKind.Finish), notInImage, approximate));
         }
 
-        // 8. Delete the earlier export folders. Not this one: FinishLynx has it open.
-        progress?.Report(new ExportProgress(ExportStage.CleaningUp, raceNumber));
-        TemporaryFolders.CleanUp(settings.TemporaryFolder, folder, deleteFolder);
-
-        return new ExportResult(files, folder, cameras);
+        return new ExportResult(files, cameras);
     }
 
-    /// <summary>The name, without extension, that <c>ImageExport</c> gets for a window: <c>fie-&lt;export folder&gt;-cam&lt;w&gt;</c>, unique to the export.</summary>
-    private static string ExportName(string folder, int window) => $"fie-{Path.GetFileName(folder)}-cam{window.ToString(CultureInfo.InvariantCulture)}";
+    /// <summary>The name, without extension, that <c>ImageExport</c> gets for a window: <c>fie-&lt;export id&gt;-cam&lt;w&gt;</c>, unique to the export.</summary>
+    private static string ExportName(string exportId, int window) => $"fie-{exportId}-cam{window.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>
-    /// Moves the image FinishLynx wrote to its output folder into the export folder. Waits up to 2 s for it.
-    /// Reason: the output folder can be a network folder, and the .lif folder must not fill with images.
+    /// Deletes this export's images from the FinishLynx output folder. Reason: that is the results folder, and it must not fill with images.
     /// </summary>
-    private static async Task MoveExportAsync(string written, string destination, int window, CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                if (File.Exists(written))
-                {
-                    File.Move(written, destination, overwrite: true);
-                    return;
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // FinishLynx can still have it open. Try again below.
-            }
-
-            if (attempt == 10)
-            {
-                throw new ExportException(ExportFailure.ExportImage,
-                    $"FinishLynx replied Ok but {written} cannot be found or moved. FinishLynx writes exported images to its output folder (where it writes .lif files); the results folder must be that folder.",
-                    window);
-            }
-
-            await Task.Delay(200, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
-    /// Deletes this export's images that are still in the FinishLynx output folder.
-    /// Reason: FinishLynx runs each command again when it reads the line feed after it, so it writes each image a second time when the next command comes.
-    /// </summary>
-    private static void DeleteStrayExports(string lynxOutputFolder, string folder, RemoteLog log)
+    private static void DeleteExports(string lynxOutputFolder, string exportId, RemoteLog log)
     {
         try
         {
@@ -295,16 +227,15 @@ public sealed class FinishImageExport(
                 return;
             }
 
-            foreach (var stray in Directory.EnumerateFiles(lynxOutputFolder, $"fie-{Path.GetFileName(folder)}-cam*.jpg"))
+            foreach (var file in Directory.EnumerateFiles(lynxOutputFolder, $"fie-{exportId}-cam*.jpg"))
             {
                 try
                 {
-                    File.Delete(stray);
-                    log.Note("Deleted the repeated export " + stray);
+                    File.Delete(file);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    log.Note($"Could not delete the repeated export {stray}: {e.Message}");
+                    log.Note($"Could not delete {file}: {e.Message}");
                 }
             }
         }
@@ -317,9 +248,6 @@ public sealed class FinishImageExport(
     /// <summary>The lane (<c>L4</c>), or the ID if there is no lane (<c>#28</c>).</summary>
     private static string Skater(LifResult result) =>
         result.Lane is { } lane ? $"L{lane.ToString(CultureInfo.InvariantCulture)}" : $"#{result.Id}";
-
-    private static string ForLynx(string localPath, ExportSettings settings) =>
-        TemporaryFolders.ForLynx(localPath, settings.TemporaryFolder, settings.TemporaryFolderForLynx);
 
     /// <summary>Runs a remote-control step and gives its failure the step's name.</summary>
     private static async Task<T> Step<T>(ExportFailure failure, int window, Func<Task<T>> step)
@@ -339,25 +267,31 @@ public sealed class FinishImageExport(
     }
 
     /// <summary>
-    /// Copies a file that FinishLynx can have open: the source is opened read-only and shared for reading, writing and deleting.
-    /// A copy that fails is tried twice more, after the retry delay.
+    /// Reads the race from the <c>.lif</c>. The file is opened read-only and shared, as FinishLynx can have it open.
+    /// A read that fails is tried twice more, after the retry delay.
     /// </summary>
-    private static async Task CopyAsync(string source, string destination, TimeSpan retryDelay, CancellationToken cancellationToken)
+    private static async Task<LifRace> ReadRaceAsync(string lifFile, TimeSpan retryDelay, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, useAsync: true);
-                await using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true);
-                await input.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
-                return;
+                byte[] bytes;
+                await using (var input = new FileStream(lifFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, useAsync: true))
+                {
+                    using var memory = new MemoryStream();
+                    await input.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
+                    bytes = memory.ToArray();
+                }
+
+                var race = LifFile.Parse(Path.GetFileName(lifFile), LifFile.Decode(bytes).Text);
+                return race.RaceNumber.Length > 0 ? race : throw new ExportException(ExportFailure.ReadResults, $"{lifFile} has no race number.");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                if (attempt == 3)
+                if (attempt == 3 || e is FileNotFoundException or DirectoryNotFoundException)
                 {
-                    throw new ExportException(ExportFailure.Copy, $"Could not copy {source}: {e.Message}", inner: e);
+                    throw new ExportException(ExportFailure.ReadResults, $"Could not read {lifFile}: {e.Message}", inner: e);
                 }
 
                 await Task.Delay(retryDelay, cancellationToken).ConfigureAwait(false);
@@ -365,22 +299,10 @@ public sealed class FinishImageExport(
         }
     }
 
-    private static LifRace ReadRace(string lifFile)
-    {
-        try
-        {
-            var race = LifFile.Parse(Path.GetFileName(lifFile), LifFile.Decode(File.ReadAllBytes(lifFile)).Text);
-            return race.RaceNumber.Length > 0 ? race : throw new ExportException(ExportFailure.ReadResults, $"{lifFile} has no race number.");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new ExportException(ExportFailure.ReadResults, $"Could not read {lifFile}: {e.Message}", inner: e);
-        }
-    }
-
     /// <summary>
     /// Reads the image FinishLynx exported. It must be width × height: at zoom 100 % its columns are the columns of <c>Hash</c>.
-    /// A file that is not there yet or cannot be decoded is read again a few times. Reason: the reply can come before the file is complete on a network folder.
+    /// A file that is not there yet, still open in FinishLynx, or cannot be decoded is read again a few times.
+    /// Reason: the reply can come before the file is complete on a network folder.
     /// </summary>
     private static async Task<SKBitmap> ReadExportAsync(string path, int window, int width, int height, CancellationToken cancellationToken)
     {
@@ -391,7 +313,16 @@ public sealed class FinishImageExport(
             {
                 if (File.Exists(path))
                 {
-                    image = SKBitmap.Decode(path);
+                    // FileShare.None: fails while FinishLynx still has the file open.
+                    byte[] bytes;
+                    using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                    {
+                        using var memory = new MemoryStream();
+                        input.CopyTo(memory);
+                        bytes = memory.ToArray();
+                    }
+
+                    image = SKBitmap.Decode(bytes);
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -413,7 +344,9 @@ public sealed class FinishImageExport(
 
             if (attempt == 10)
             {
-                throw new ExportException(ExportFailure.ExportImage, $"FinishLynx did not write {path}.", window);
+                throw new ExportException(ExportFailure.ExportImage,
+                    $"FinishLynx replied Ok but {path} cannot be found or read. FinishLynx writes exported images to its output folder (where it writes .lif files); the results folder must be that folder.",
+                    window);
             }
 
             await Task.Delay(200, cancellationToken).ConfigureAwait(false);

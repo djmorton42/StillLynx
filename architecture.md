@@ -1,6 +1,6 @@
 # Architecture
 
-FinishImageExporter makes a finish image of a FinishLynx race with its own overlays: a vertical line at each skater's finish time, labelled with the lane and the time. It reads the race's `.lif` results, has a second FinishLynx open a copy of the event through the FinishLynx remote-control protocol, exports the image, and draws the lines.
+FinishImageExporter makes a finish image of a FinishLynx race with its own overlays: a vertical line at each skater's finish time, labelled with the lane and the time. It reads the race's `.lif` results, has a second FinishLynx open the event through the FinishLynx remote-control protocol, exports the image, and draws the lines.
 
 Status: built (version 0.1.0) and tested against a fake FinishLynx. The checks on equipment ("Checks before building") are not done yet: the points that depend on them are listed in "Assumptions until the checks are done".
 
@@ -8,7 +8,7 @@ Status: built (version 0.1.0) and tested against a fake FinishLynx. The checks o
 
 - The FinishLynx remote-control protocol is in `FinishLynx-Remote-Control.pdf` next to this repository (in `~/source/speedskating`).
 - The app talks to a second FinishLynx, the "render FinishLynx": licensed, not used for scoring, with remote control on (host and port). Not the FinishLynx that the operator scores in.
-- By default the app runs on the same computer as the render FinishLynx. It can run on another computer (see Temporary folder).
+- By default the app runs on the same computer as the render FinishLynx. It can run on another computer (see FinishLynx runs on another computer).
 - The event directory (`Lynx.evt`, `Lynx.ppl`, `.evn`, `.iNN`) and the results (`.lif`) are a local folder on the render computer. The scoring computer reaches it with a mapped network drive. The two folders can be the same.
 - The export is manual: the operator clicks Export Image only after the race is scored. Which event each FinishLynx has open is coordinated by the operators, as it is today. Reason: only the operator knows when a race is no longer being scored.
 - This is a separate app, not part of GcpvLynx. Reason: GcpvLynx moves data between GCPV and FinishLynx; images are not part of that.
@@ -54,6 +54,7 @@ If 1, 2 or 3 fails, stop and rethink.
 
 The app was built before the checks. It assumes:
 
+- Check 1 (2026-12-19, no copy): still to confirm that `EventOpen` opens an unquoted path with spaces and parentheses (`File=C:\...\M 1000 Semi 38D (38D-1-1).evn;`). The protocol splits on `;`, so spaces should be fine; quotes were the problem.
 - Check 1: `EventOpen` accepts an absolute path without quotes. First result on equipment (2026-12-17): `EventOpen` with the path in double quotes (`File="C:\...\M 1000 Semi 38D (38D-1-1).evn";`) made FinishLynx show "error opening file", probably because it reads the quotes as part of the name. Since then, only a value with `;` is quoted, and the copy of the event and its images is named after the race (`38D.evn`, `38D.i01`, …), so the path has no spaces or parentheses unless the temporary folder has them. Still to confirm: that the unquoted absolute path opens, and that FinishLynx finds the renamed images (the `.evn` is binary and has no image file names in plain text).
 - Second result on equipment (2026-12-17): the copy opened, then the export stopped with `Unknown` to `Command=ImageDraw;Window=1;Zoom=100%;`. Each `ImageDraw` form (`Zoom=100%`, `Window=1;Zoom=200%`, `Zoom=Reduce`, `HashTime=…`, `Window=1;HashTime=…`) replied `Ok` when sent alone from the Command box, one connection each. Suspected cause: a late or second reply to an earlier command on the export's one connection (for example the camera count's `ImageGetInfo` for a window that does not exist), read as the reply to `ImageDraw`. Since then the client takes only a reply after the echo of its own command, and each export writes `remote-control.log` (every command and the raw data received) to its folder. To confirm with the log.
 - Third result on equipment (2026-12-17, `remote-control.log` of race 1A):
@@ -102,10 +103,9 @@ File > Settings… The window has no OK or Cancel; a change is saved at once (as
 
 - **Results folder**: the folder with the `.lif` files.
 - **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
-- **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes its remote-control log to `FinishImageExporter\logs` in local application data, named after its export folder (`38D-20261217-101500.log`). The newest 200 are kept. Reason for a folder of their own: the temporary export folders are deleted at the next export.
+- **FinishLynx remote control**: host (default `127.0.0.1`) and port. A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes its remote-control log to `FinishImageExporter\logs` in local application data, named after its export id (`38D-20261217-101500.log`). The newest 200 are kept.
 - **Output folder**: where the finished images go.
-- **Temporary folder**: no setting when FinishLynx is on this computer. The race copies go in `FinishImageExporter` in the system's temporary folder (`%TEMP%` on Windows). Reason: nobody needs to choose it, and the setting with its "as FinishLynx sees it" partner confused operators. Copies under the old default (`FinishImageExporter\tmp` in local application data) are cleaned up too.
-- **FinishLynx runs on another computer** (FinishLynx tab, default off): only then two fields show, the shared folder as this computer sees it (`Z:\FinishImageTmp`) and as the FinishLynx computer sees it (`C:\Lynx\FinishImageTmp`), with a note when one is missing. Off, both are ignored.
+- **FinishLynx runs on another computer** (FinishLynx tab, default off): FinishLynx opens each race from the events folder and writes exported images to its output folder, which must be the results folder; on another computer both must be shared. Ticked, one field shows: the events folder on the FinishLynx computer (`C:\Lynx\Events`). Empty: FinishLynx sees it by the same path as this computer (a UNC path, for example).
 - **Image**: crop around the finish (default) or full image; margin in pixels (default 300); finish line colour (`#RRGGBB` or a swatch, default `#FFE000`); line at the last split (default on) and its colour (default `#00E5FF`); dark outline on each side of the lines (default on).
 - **Labels**: a template for the finish labels (default `{skater}  {time}`) and one for the split labels (default `{skater}  {split}`). Fields: `{skater}` (`L4`, or `#28` without a lane), `{lane}`, `{place}`, `{id}`, `{last}`, `{first}`, `{affiliation}`, `{time}`, `{delta}`, `{split}`, `{lap}` (the last split's lap time), any case. An unknown field stays as typed, so a typing mistake shows on the image. An empty field leaves no run of spaces. An Insert field menu puts a field at the caret; an example under each box uses a sample result.
 
@@ -127,28 +127,30 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 
 ## Export steps
 
-`FinishImageExporter.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Copying 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
+`FinishImageExporter.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Reading the results of 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
 
-1. **Make the temporary export folder**: `<temporary folder>\<race>-<yyyyMMdd-HHmmss>`. A new folder each time. Reason: the render FinishLynx keeps the last copy open, and Windows does not delete or overwrite open files.
-2. **Copy** the `.lif`, the `.evn` and every `<same base name>.iNN` into it. The `.evn` and the images get the race as base name (`38D.evn`, `38D.i01`); the `.lif` keeps its name. Open the sources read-only with `FileShare.ReadWrite | FileShare.Delete`. Reason: FinishLynx can have them open. If a copy fails, retry twice after 1 s, then stop with the error.
-3. **Read the copied `.lif`** (`LifFile.Parse`). The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. Reason: the times and the image then come from the same moment.
-4. **Connect** to the render FinishLynx (5 s timeout).
-5. **EventOpen** the copied `.evn`, by its path as FinishLynx sees it (Temporary folder as FinishLynx sees it + the export folder name + the file name).
-6. **Find the windows**: `ImageGetInfo` for window 1, 2, … until it does not reply `Ok` (see check 5), at most 9. None: stop ("The event has no image").
-7. **For each window w:**
+No copy of the race is made: FinishLynx opens the `.evn` in the events folder. Reason (decided 2026-12-19): once a race is saved the scoring computer almost never opens it again, an operator who needs to turns auto-export off, follow-up scoring is done on the secondary computer, and FinishLynx does not lock an event it opens. Versions 0.1.x copied each race to a temporary folder; the app deletes those leftovers at start.
+
+The export id is `<race>-<yyyyMMdd-HHmmss>`, with `-2`, `-3`, … if that log already exists. It names the log and the images FinishLynx exports.
+
+1. **Read the `.lif`** once (`LifFile.Parse`), opened read-only with `FileShare.ReadWrite | FileShare.Delete` (FinishLynx can have it open); retry twice after 1 s. The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. A missing `.evn` stops the export here.
+2. **Connect** to the render FinishLynx (5 s timeout).
+3. **EventOpen** the `.evn` by its path as FinishLynx sees it: the path itself, or with FinishLynx on another computer, the events folder on that computer + the file name. Not quoted, though the name has spaces and parentheses (see check 1).
+4. **Find the windows**: `ImageGetInfo` for window 1, 2, … until it does not reply `Ok`, at most 9. None: stop ("The event has no image").
+5. **For each window w:**
    1. `ImageDraw;Window=w;Zoom=100%;` then `ImageGetInfo;Window=w;Options=;` → width, height, orientation, rate, first and last time.
    2. For each mark with time t:
       - t before `FirstTime` or after `LastTime`: no line; the footer lists it as "not in the image".
       - Else `ImageDraw;Window=w;HashTime=<t>;` then `ImageGetInfo;Window=w;Options=96;` → `Hash` x and the frame `Time`.
       - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dashed; the footer lists it as approximate.
-   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=fie-<export folder name>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
-   4. Move it to `<export folder>\cam<w>.jpg` and read it. If it is missing or not width × height, stop with an error.
+   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=fie-<export id>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
+   4. Read it from the results folder, opened exclusively (so not while FinishLynx still writes it); retry for up to 2 s. If it is missing or not width × height, stop with an error.
    5. Draw the overlays (next section) and write the result to the output folder.
-8. **Clean up**: delete the earlier temporary export folders (not this one: FinishLynx has it open). A folder that cannot be deleted is left for next time. Also at app start. Reason: the copies are several MB each.
+6. **At the end**, also after an error: delete `fie-<export id>-cam*.jpg` from the results folder, and write the log.
 
-Do not keep anything from one export to the next in FinishLynx. Each export opens its own copy. Reason: someone can use the render FinishLynx in between.
+Do not keep anything from one export to the next in FinishLynx. Each export opens the event again. Reason: someone can use the render FinishLynx in between.
 
-Errors stop the export and name the step: "Could not connect to FinishLynx at 127.0.0.1:7001", "FinishLynx did not open the event (EventOpen replied Error)", "FinishLynx did not export camera 2". The temporary export folder stays, for diagnosis.
+Errors stop the export and name the step: "Could not connect to FinishLynx at 127.0.0.1:7001", "FinishLynx did not open the event (EventOpen replied Error)", "FinishLynx did not export camera 2". The Log tab shows the commands and replies.
 
 ## Remote-control client
 
@@ -156,7 +158,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 
 - `TcpClient`; one connection per export, closed at the end.
 - `SendAsync(command)`: writes `command + "\r"` (ASCII; CR alone, see "Line end"); reads lines until a `Reply=` after the echo of the command. A reply before the echo is left over from an earlier command and is skipped. Timeout 30 s per command.
-- Each export logs the connection (commands, raw data received, replies, skipped lines) to `<export folder name>.log` in the log folder (see Settings).
+- Each export logs the connection (commands, raw data received, replies, skipped lines) to `<export id>.log` in the log folder (see Settings).
 - One command at a time. Reason: the protocol has no request IDs.
 - Reply: `Ok`, `Error` or `Unknown`, and the `Name=Value` pairs. `Error` and `Unknown` throw `LynxRemoteException` with the command.
 - Only a value with `;` is quoted (`File="...";`). A quoted path made FinishLynx fail to open the file (check 1).
