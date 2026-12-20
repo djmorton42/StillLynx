@@ -10,28 +10,44 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
-        FillOnOpen((MenuFlyout)FinishLabelInsert.Flyout!, FinishLabelBox);
-        FillOnOpen((MenuFlyout)SplitLabelInsert.Flyout!, SplitLabelBox);
-    }
-
-    /// <summary>Fills the Insert field menu when it opens (in the current language). A field goes in at the caret of the box.</summary>
-    private void FillOnOpen(MenuFlyout menu, TextBox box)
-    {
-        menu.Opening += (_, _) =>
+        DataContextChanged += (_, _) => FillMenus();
+        Closed += (_, _) =>
         {
-            if (DataContext is not SettingsViewModel viewModel)
+            if (DataContext is SettingsViewModel viewModel)
             {
-                return;
-            }
-
-            menu.Items.Clear();
-            foreach (var field in viewModel.LabelFields)
-            {
-                var item = new MenuItem { Header = $"{field.Token}   {field.Name}" };
-                item.Click += (_, _) => Insert(box, field.Token);
-                menu.Items.Add(item);
+                viewModel.L.PropertyChanged -= OnLanguageChanged;
             }
         };
+    }
+
+    /// <summary>
+    /// Fills the Insert field menus, and fills them again when the language changes. A field goes in at the caret of its box.
+    /// Reason for filling before they open: a menu filled in its Opening event shows as an empty sliver.
+    /// </summary>
+    private void FillMenus()
+    {
+        if (DataContext is not SettingsViewModel viewModel)
+        {
+            return;
+        }
+
+        Fill((MenuFlyout)FinishLabelInsert.Flyout!, FinishLabelBox, viewModel);
+        Fill((MenuFlyout)SplitLabelInsert.Flyout!, SplitLabelBox, viewModel);
+        viewModel.L.PropertyChanged -= OnLanguageChanged;
+        viewModel.L.PropertyChanged += OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => FillMenus();
+
+    private static void Fill(MenuFlyout menu, TextBox box, SettingsViewModel viewModel)
+    {
+        menu.Items.Clear();
+        foreach (var field in viewModel.LabelFields)
+        {
+            var item = new MenuItem { Header = $"{field.Token}   {field.Name}" };
+            item.Click += (_, _) => Insert(box, field.Token);
+            menu.Items.Add(item);
+        }
     }
 
     private static void Insert(TextBox box, string token)
