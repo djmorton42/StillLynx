@@ -210,6 +210,23 @@ public class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_legend_texts_default_to_the_language_and_can_be_changed_emptied_and_reset()
+    {
+        var viewModel = NewViewModel();
+
+        Assert.Equal(("Finish", "Last split"), (viewModel.Settings.FinishLegend, viewModel.Settings.SplitLegend));
+        viewModel.Settings.FinishLegend = "Photo finish";
+        viewModel.Settings.SplitLegend = "";
+        var saved = new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load();
+        Assert.Equal(("Photo finish", ""), (saved.FinishLegend, saved.SplitLegend));
+
+        viewModel.Settings.ResetLabelsCommand.Execute(null);
+
+        Assert.Equal(("Finish", "Last split"), (viewModel.Settings.FinishLegend, viewModel.Settings.SplitLegend));
+        Assert.Null(new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load().FinishLegend);
+    }
+
+    [Fact]
     public void The_label_templates_are_saved_and_previewed_with_a_sample_result()
     {
         var viewModel = NewViewModel();

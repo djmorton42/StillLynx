@@ -24,6 +24,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         Func<string, int, CancellationToken, Task<ILynxRemote>>? connect = null)
     {
         L = localizer;
+        // The default legend texts are in the language of the app.
+        localizer.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(FinishLegend));
+            OnPropertyChanged(nameof(SplitLegend));
+        };
         _preferences = preferences;
         _store = store;
         _dialogs = dialogs;
@@ -184,12 +190,28 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The fields the label editor offers: the text to insert and its name.</summary>
     public IReadOnlyList<LabelField> LabelFields => [.. LabelTemplate.Fields.Select(name => new LabelField("{" + name + "}", L["Field_" + name]))];
 
-    /// <summary>Puts the default templates back.</summary>
+    /// <summary>The legend text of the finish lines: the setting, or "Finish" in the app's language. Empty: no legend entry.</summary>
+    public string FinishLegend
+    {
+        get => _preferences.FinishLegend ?? L["ImageLegendFinish"];
+        set => Set<string?>(value, _preferences.FinishLegend, v => _preferences.FinishLegend = v);
+    }
+
+    /// <summary>The legend text of the split lines: the setting, or "Last split" in the app's language. Empty: no legend entry.</summary>
+    public string SplitLegend
+    {
+        get => _preferences.SplitLegend ?? L["ImageLegendSplit"];
+        set => Set<string?>(value, _preferences.SplitLegend, v => _preferences.SplitLegend = v);
+    }
+
+    /// <summary>Puts the default templates and legend texts back.</summary>
     [RelayCommand]
     private void ResetLabels()
     {
         FinishLabel = LabelTemplate.DefaultFinish;
         SplitLabel = LabelTemplate.DefaultSplit;
+        Set<string?>(null, _preferences.FinishLegend, v => _preferences.FinishLegend = v, nameof(FinishLegend));
+        Set<string?>(null, _preferences.SplitLegend, v => _preferences.SplitLegend = v, nameof(SplitLegend));
     }
 
     public bool WriteLog

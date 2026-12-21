@@ -130,6 +130,9 @@
   <data name="SettingsSplitLabel" xml:space="preserve"><value>Sp_lit label</value></data>
   <data name="SettingsInsertField" xml:space="preserve"><value>Insert field</value></data>
   <data name="SettingsLabelPreview" xml:space="preserve"><value>Example: {0}</value></data>
+  <data name="SettingsFinishLegend" xml:space="preserve"><value>Finish _legend</value></data>
+  <data name="SettingsSplitLegend" xml:space="preserve"><value>Split le_gend</value></data>
+  <data name="SettingsLegendHelp" xml:space="preserve"><value>The text beside each line colour at the top right of the image. Leave it empty to leave that line out of the legend.</value></data>
   <data name="SettingsResetLabels" xml:space="preserve"><value>Default labels</value></data>
   <data name="Field_skater" xml:space="preserve"><value>Lane as L4 (or ID as #28 without a lane)</value></data>
   <data name="Field_lane" xml:space="preserve"><value>Lane</value></data>

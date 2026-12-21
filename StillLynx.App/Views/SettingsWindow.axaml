@@ -235,6 +235,13 @@
                             <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="help"
                                        Text="{Binding SplitLabelPreview}" />
                         </Grid>
+                        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,8,0,0">
+                            <Label Content="{Binding L[SettingsFinishLegend]}" Target="FinishLegendBox" />
+                            <TextBox Grid.Column="1" Name="FinishLegendBox" Text="{Binding FinishLegend}" />
+                            <Label Grid.Row="1" Content="{Binding L[SettingsSplitLegend]}" Target="SplitLegendBox" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Name="SplitLegendBox" Text="{Binding SplitLegend}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="help" Text="{Binding L[SettingsLegendHelp]}" />
+                        </Grid>
                         <Button Content="{Binding L[SettingsResetLabels]}" Command="{Binding ResetLabelsCommand}" Margin="258,4,0,0" />
                     </StackPanel>
                     </StackPanel>

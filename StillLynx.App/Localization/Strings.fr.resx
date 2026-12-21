@@ -130,6 +130,9 @@
   <data name="SettingsSplitLabel" xml:space="preserve"><value>Étiquette de pa_ssage</value></data>
   <data name="SettingsInsertField" xml:space="preserve"><value>Insérer un champ</value></data>
   <data name="SettingsLabelPreview" xml:space="preserve"><value>Exemple : {0}</value></data>
+  <data name="SettingsFinishLegend" xml:space="preserve"><value>_Légende de l'arrivée</value></data>
+  <data name="SettingsSplitLegend" xml:space="preserve"><value>Légende du _passage</value></data>
+  <data name="SettingsLegendHelp" xml:space="preserve"><value>Le texte à côté de chaque couleur de ligne, en haut à droite de l'image. Laissez-le vide pour retirer cette ligne de la légende.</value></data>
   <data name="SettingsResetLabels" xml:space="preserve"><value>Étiquettes par défaut</value></data>
   <data name="Field_skater" xml:space="preserve"><value>Couloir en L4 (ou ID en #28 sans couloir)</value></data>
   <data name="Field_lane" xml:space="preserve"><value>Couloir</value></data>

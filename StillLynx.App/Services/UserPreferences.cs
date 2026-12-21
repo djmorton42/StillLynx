@@ -52,6 +52,12 @@ public sealed class UserPreferences
     /// <summary>The template of the split labels.</summary>
     public string SplitLabel { get; set; } = Core.Render.LabelTemplate.DefaultSplit;
 
+    /// <summary>The legend text of the finish lines. Null: "Finish" in the language of the app. Empty: no legend entry.</summary>
+    public string? FinishLegend { get; set; }
+
+    /// <summary>The legend text of the split lines. Null: "Last split" in the language of the app. Empty: no legend entry.</summary>
+    public string? SplitLegend { get; set; }
+
     /// <summary>True: a dark outline on each side of the finish lines.</summary>
     public bool LineOutline { get; set; } = true;
 
