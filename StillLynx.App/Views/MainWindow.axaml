@@ -123,9 +123,7 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{Binding L[MenuFile]}">
-                <MenuItem Name="ExportMenu" Header="{Binding L[MenuExport]}" Command="{Binding ExportCommand}" />
                 <MenuItem Name="RefreshMenu" Header="{Binding L[MenuRefresh]}" Command="{Binding RefreshCommand}" InputGesture="F5" />
-                <MenuItem Header="{Binding L[AutoExport]}" ToggleType="CheckBox" IsChecked="{Binding AutoExport}" />
                 <MenuItem Header="{Binding L[MenuSettings]}" Command="{Binding OpenSettingsCommand}" />
                 <Separator />
                 <MenuItem Header="{Binding L[MenuExit]}" Click="OnExitClick" />

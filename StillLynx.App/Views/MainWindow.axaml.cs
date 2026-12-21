@@ -81,13 +81,12 @@ public partial class MainWindow : Window
         ImageView.Stretch = zoom == ImageZoom.Actual ? Avalonia.Media.Stretch.None : Avalonia.Media.Stretch.Uniform;
     }
 
-    /// <summary>The keyboard shortcuts: export and refresh. Cmd on macOS, Ctrl on other systems. The menu items show them.</summary>
+    /// <summary>The keyboard shortcuts: export and refresh. Cmd on macOS, Ctrl on other systems. The Export Image button's tooltip and File > Refresh show them.</summary>
     private void AddShortcuts()
     {
         var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
         var export = new KeyGesture(Key.E, command);
         var refresh = new KeyGesture(Key.F5);
-        ExportMenu.InputGesture = export;
         RefreshMenu.InputGesture = refresh;
         ExportButton.SetValue(ToolTip.TipProperty, export.ToString(OperatingSystem.IsMacOS() ? "p" : null, null));
 

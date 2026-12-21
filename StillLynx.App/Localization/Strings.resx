@@ -7,7 +7,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="AppTitle" xml:space="preserve"><value>StillLynx</value></data>
   <data name="MenuFile" xml:space="preserve"><value>_File</value></data>
-  <data name="MenuExport" xml:space="preserve"><value>_Export Image</value></data>
   <data name="MenuRefresh" xml:space="preserve"><value>_Refresh</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>_Settings…</value></data>
   <data name="MenuExit" xml:space="preserve"><value>E_xit</value></data>

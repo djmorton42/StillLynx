@@ -9,7 +9,6 @@ NB = "\u00a0"
 S = [
     ("AppTitle", "StillLynx", "Exportateur d'images d'arrivée"),
     ("MenuFile", "_File", "_Fichier"),
-    ("MenuExport", "_Export Image", "_Exporter l'image"),
     ("MenuRefresh", "_Refresh", "_Actualiser"),
     ("MenuSettings", "_Settings…", "_Paramètres…"),
     ("MenuExit", "E_xit", "_Quitter"),
