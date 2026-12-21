@@ -1,9 +1,9 @@
-Finish Image Exporter
+StillLynx
 =====================
 
 (Le français suit l'anglais.)
 
-Finish Image Exporter makes a finish image of a FinishLynx race with a yellow line
+StillLynx makes a finish image of a FinishLynx race with a yellow line
 at each skater's finish time, labelled with the lane and the time. It reads the
 race's results (.lif), has a second FinishLynx open a copy of the event through
 remote control, exports each camera's image and draws the lines.
@@ -11,7 +11,7 @@ remote control, exports each camera's image and draws the lines.
 Before the meet
 - Start a second FinishLynx (the "render FinishLynx"), not the one used for scoring.
 - In it, turn on remote control (TCP) and note the port.
-- In Finish Image Exporter, open File > Settings and set the results folder, the
+- In StillLynx, open File > Settings and set the results folder, the
   events folder, the output folder and the FinishLynx host and port. Click Test.
 
 Export
@@ -20,16 +20,16 @@ Export
 - Exporting a race again replaces its images.
 
 Windows
-- Extract the zip file to a folder, for example Documents\FinishImageExporter.
-- Start FinishImageExporter.exe. You do not need to install .NET.
+- Extract the zip file to a folder, for example Documents\StillLynx.
+- Start StillLynx.exe. You do not need to install .NET.
 - Windows can show "Windows protected your PC", because the program is not signed.
   Click More info, then Run anyway.
 
 Mac (Apple Silicon)
-- Extract the zip file and move FinishImageExporter.app to Applications.
+- Extract the zip file and move StillLynx.app to Applications.
 - The app is not notarized by Apple. The first time, macOS refuses to open it:
   open System Settings > Privacy & Security, and click Open Anyway next to
-  FinishImageExporter. (On older macOS: right-click the app, then Open.)
+  StillLynx. (On older macOS: right-click the app, then Open.)
 
 Update
 - Close the app and replace it with the new one. Your settings are kept.
@@ -60,17 +60,17 @@ Exportation
 - Exporter une course de nouveau remplace ses images.
 
 Windows
-- Extrayez le fichier zip dans un dossier, par exemple Documents\FinishImageExporter.
-- Démarrez FinishImageExporter.exe. Vous n'avez pas à installer .NET.
+- Extrayez le fichier zip dans un dossier, par exemple Documents\StillLynx.
+- Démarrez StillLynx.exe. Vous n'avez pas à installer .NET.
 - Windows peut afficher « Windows a protégé votre ordinateur », car le programme
   n'est pas signé. Cliquez sur Informations complémentaires, puis sur Exécuter
   quand même.
 
 Mac (Apple Silicon)
-- Extrayez le fichier zip et déplacez FinishImageExporter.app dans Applications.
+- Extrayez le fichier zip et déplacez StillLynx.app dans Applications.
 - L'application n'est pas notarisée par Apple. La première fois, macOS refuse de
   l'ouvrir : ouvrez Réglages Système > Confidentialité et sécurité, puis cliquez sur
-  Ouvrir quand même à côté de FinishImageExporter. (Sur un macOS plus ancien :
+  Ouvrir quand même à côté de StillLynx. (Sur un macOS plus ancien :
   clic droit sur l'application, puis Ouvrir.)
 
 Mise à jour

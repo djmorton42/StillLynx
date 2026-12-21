@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the Windows and macOS packages in dist/:
-#   FinishImageExporter-<version>-windows-x64.zip  FinishImageExporter.exe (one file that includes .NET), README.txt, LICENSE.txt
-#   FinishImageExporter-<version>-macos-arm64.zip  FinishImageExporter.app (includes .NET, for Apple Silicon), README.txt, LICENSE.txt
+#   StillLynx-<version>-windows-x64.zip  StillLynx.exe (one file that includes .NET), README.txt, LICENSE.txt
+#   StillLynx-<version>-macos-arm64.zip  StillLynx.app (includes .NET, for Apple Silicon), README.txt, LICENSE.txt
 # Usage: ./build.sh [version]. Without a version, the packages have the version in Directory.Build.props.
 # The tests run first; SKIP_TESTS=1 ./build.sh skips them.
 # Best run on macOS: elsewhere the macOS app is built but not signed, and macOS will not start an unsigned Apple Silicon app.
@@ -9,8 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 version=${1:-$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)}
-name=FinishImageExporter
-project=FinishImageExporter.App
+name=StillLynx
+project=StillLynx.App
 dist=dist
 work=$dist/work
 

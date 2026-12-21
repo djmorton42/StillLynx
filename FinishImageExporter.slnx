@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="FinishImageExporter.App/FinishImageExporter.App.csproj" />
-  <Project Path="FinishImageExporter.Core/FinishImageExporter.Core.csproj" />
-  <Project Path="FinishImageExporter.Tests/FinishImageExporter.Tests.csproj" />
-</Solution>

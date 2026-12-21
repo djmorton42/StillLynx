@@ -1,10 +1,10 @@
 #:package SkiaSharp@3.119.4
-// Draws the app icon and writes FinishImageExporter.ico and FinishImageExporter.icns into FinishImageExporter.App/Assets.
+// Draws the app icon and writes StillLynx.ico and StillLynx.icns into StillLynx.App/Assets.
 // Run from the repository root: dotnet run etc/icon/make-icon.cs  (macOS: iconutil makes the .icns.)
 using System.Diagnostics;
 using SkiaSharp;
 
-var assets = Path.GetFullPath("FinishImageExporter.App/Assets");
+var assets = Path.GetFullPath("StillLynx.App/Assets");
 var work = Directory.CreateTempSubdirectory("fie-icon-").FullName;
 
 byte[] Draw(int size)
@@ -38,7 +38,7 @@ byte[] Draw(int size)
 // .ico with PNG entries (Windows Vista and later read them).
 int[] icoSizes = [16, 24, 32, 48, 64, 128, 256];
 var pngs = icoSizes.Select(Draw).ToList();
-using (var ico = new BinaryWriter(File.Create(Path.Combine(assets, "FinishImageExporter.ico"))))
+using (var ico = new BinaryWriter(File.Create(Path.Combine(assets, "StillLynx.ico"))))
 {
     ico.Write((short)0); ico.Write((short)1); ico.Write((short)icoSizes.Length);
     var offset = 6 + 16 * icoSizes.Length;
@@ -54,7 +54,7 @@ using (var ico = new BinaryWriter(File.Create(Path.Combine(assets, "FinishImageE
 }
 
 // .icns with iconutil (macOS only).
-var iconset = Path.Combine(work, "FinishImageExporter.iconset");
+var iconset = Path.Combine(work, "StillLynx.iconset");
 Directory.CreateDirectory(iconset);
 foreach (var size in new[] { 16, 32, 128, 256, 512 })
 {
@@ -64,7 +64,7 @@ foreach (var size in new[] { 16, 32, 128, 256, 512 })
 File.WriteAllBytes(Path.Combine(assets, "icon-256.png"), Draw(256));
 if (OperatingSystem.IsMacOS())
 {
-    Process.Start("iconutil", ["-c", "icns", iconset, "-o", Path.Combine(assets, "FinishImageExporter.icns")])!.WaitForExit();
+    Process.Start("iconutil", ["-c", "icns", iconset, "-o", Path.Combine(assets, "StillLynx.icns")])!.WaitForExit();
 }
 Directory.Delete(work, true);
 Console.WriteLine("Wrote the icons to " + assets);

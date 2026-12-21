@@ -1,6 +1,6 @@
 # Architecture
 
-FinishImageExporter makes a finish image of a FinishLynx race with its own overlays: a vertical line at each skater's finish time, labelled with the lane and the time. It reads the race's `.lif` results, has a second FinishLynx open the event through the FinishLynx remote-control protocol, exports the image, and draws the lines.
+StillLynx makes a finish image of a FinishLynx race with its own overlays: a vertical line at each skater's finish time, labelled with the lane and the time. It reads the race's `.lif` results, has a second FinishLynx open the event through the FinishLynx remote-control protocol, exports the image, and draws the lines.
 
 Status: built (version 0.1.0) and tested against a fake FinishLynx. The checks on equipment ("Checks before building") are not done yet: the points that depend on them are listed in "Assumptions until the checks are done".
 
@@ -79,9 +79,9 @@ Same as GcpvLynx (`~/source/speedskating/GcpvLynx`, see its `architecture.md`):
 - Windows 10 and 11 are the target. Development and tests also run on macOS.
 - The app always uses the light theme (`RequestedThemeVariant="Light"`).
 - Projects:
-  - `FinishImageExporter.Core`: `.lif` reading, finding events, the remote-control client, the export steps, the overlay drawing. No UI code.
-  - `FinishImageExporter.App`: the Avalonia UI.
-  - `FinishImageExporter.Tests`.
+  - `StillLynx.Core`: `.lif` reading, finding events, the remote-control client, the export steps, the overlay drawing. No UI code.
+  - `StillLynx.App`: the Avalonia UI.
+  - `StillLynx.Tests`.
 - Put all logic in Core. Reason: it can be tested without the UI.
 - Image library: SkiaSharp (MIT). Avalonia ships it already. Do not use ImageSharp (licence).
 
@@ -103,7 +103,7 @@ File > Settings… The window has no OK or Cancel; a change is saved at once (as
 
 - **Results folder**: the folder with the `.lif` files.
 - **Events folder**: the folder with the `.evn` and `.iNN` files. Often the same as the results folder.
-- **FinishLynx remote control**: the port (the host is always `127.0.0.1`). A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes its remote-control log to `FinishImageExporter\logs` in local application data, named after its export id (`38D-20261217-101500.log`). The newest 200 are kept.
+- **FinishLynx remote control**: the port (the host is always `127.0.0.1`). A Test button sends `ImageGetInfo` and shows the reply or the error. A Command box sends one command as typed and shows the reply. **Write a log of the commands** (default on): each export writes its remote-control log to `StillLynx\logs` in local application data, named after its export id (`38D-20261217-101500.log`). The newest 200 are kept.
 - **Output folder**: where the finished images go.
 - **Image**: crop around the finish (default) or full image; margin in pixels (default 300); finish line colour (`#RRGGBB` or a swatch, default `#FFE000`); line at the last split (default on) and its colour (default `#00E5FF`); dark outline on each side of the lines (default on).
 - **Labels**: a template for the finish labels (default `{skater}  {time}`) and one for the split labels (default `{skater}  {split}`). Fields: `{skater}` (`L4`, or `#28` without a lane), `{lane}`, `{place}`, `{id}`, `{last}`, `{first}`, `{affiliation}`, `{time}`, `{delta}`, `{split}`, `{lap}` (the last split's lap time), any case. An unknown field stays as typed, so a typing mistake shows on the image. An empty field leaves no run of spaces. An Insert field menu puts a field at the caret; an example under each box uses a sample result.
@@ -126,7 +126,7 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 
 ## Export steps
 
-`FinishImageExporter.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Reading the results of 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
+`StillLynx.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Reading the results of 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
 
 No copy of the race is made: FinishLynx opens the `.evn` in the events folder. Reason (decided 2026-12-19): once a race is saved the scoring computer almost never opens it again, an operator who needs to turns auto-export off, follow-up scoring is done on the secondary computer, and FinishLynx does not lock an event it opens. Versions 0.1.x copied each race to a temporary folder; the app deletes those leftovers at start.
 
@@ -142,10 +142,10 @@ The export id is `<race>-<yyyyMMdd-HHmmss>`, with `-2`, `-3`, … if that log al
       - t before `FirstTime` or after `LastTime`: no line; the footer lists it as "not in the image".
       - Else `ImageDraw;Window=w;HashTime=<t>;` then `ImageGetInfo;Window=w;Options=96;` → `Hash` x and the frame `Time`.
       - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dotted (whatever line style is chosen); the footer lists it as approximate.
-   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=fie-<export id>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
+   3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=stilllynx-<export id>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
    4. Read it from the results folder, opened exclusively (so not while FinishLynx still writes it); retry for up to 2 s. If it is missing or not width × height, stop with an error.
    5. Draw the overlays (next section) and write the result to the output folder.
-6. **At the end**, also after an error: delete `fie-<export id>-cam*.jpg` from the results folder, and write the log.
+6. **At the end**, also after an error: delete `stilllynx-<export id>-cam*.jpg` from the results folder, and write the log.
 
 Do not keep anything from one export to the next in FinishLynx. Each export opens the event again. Reason: someone can use the render FinishLynx in between.
 
@@ -153,7 +153,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 
 ## Remote-control client
 
-`FinishImageExporter.Core/RemoteControl/LynxRemoteClient.cs`.
+`StillLynx.Core/RemoteControl/LynxRemoteClient.cs`.
 
 - `TcpClient`; one connection per export, closed at the end.
 - `SendAsync(command)`: writes `command + "\r"` (ASCII; CR alone, see "Line end"); reads lines until a `Reply=` after the echo of the command. A reply before the echo is left over from an earlier command and is skipped. Timeout 30 s per command.
@@ -166,7 +166,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 
 ## Overlays
 
-`FinishImageExporter.Core/Render/FinishImageRenderer.cs`, with SkiaSharp. Input: the JPEG and the marks `(x, lane, time text, approximate)`. Output: a JPEG (quality 92).
+`StillLynx.Core/Render/FinishImageRenderer.cs`, with SkiaSharp. Input: the JPEG and the marks `(x, lane, time text, approximate)`. Output: a JPEG (quality 92).
 
 - **Crop**: from the first mark − margin to the last mark + margin, clamped to the image; or the full image (setting). Reason: with auto-capture the image also holds every lap crossing before the finish.
 - **Line**: 1 px, full height, at column x: yellow with a 1 px dark outline each side, so it shows on ice and on dark suits. Dashed if approximate.
@@ -191,6 +191,6 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 ## Build and packages
 
 - `./test.sh`: all tests. `./run.sh`: build and run (on macOS from an app bundle, for the Dock icon).
-- `./build.sh [version]`: runs the tests, then makes `dist/FinishImageExporter-<version>-windows-x64.zip` (one self-contained exe, README, licence) and `dist/FinishImageExporter-<version>-macos-arm64.zip` (a self-contained `FinishImageExporter.app` for Apple Silicon, ad-hoc signed, not notarized). Run it on macOS: `codesign` signs the app there.
+- `./build.sh [version]`: runs the tests, then makes `dist/StillLynx-<version>-windows-x64.zip` (one self-contained exe, README, licence) and `dist/StillLynx-<version>-macos-arm64.zip` (a self-contained `StillLynx.app` for Apple Silicon, ad-hoc signed, not notarized). Run it on macOS: `codesign` signs the app there.
 - The Mac zip keeps extended attributes: `codesign --deep` stores the signatures of the `.dll` files in them. The Windows zip does not (they would be `._` files).
 - `etc/strings.py` writes `Strings.resx` and `Strings.fr.resx`. `etc/icon/make-icon.cs` draws the icons (`dotnet run etc/icon/make-icon.cs`).

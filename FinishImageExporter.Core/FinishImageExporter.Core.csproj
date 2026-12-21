@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <!-- The same version as Avalonia.Skia uses. Reason: one SkiaSharp in the app. -->
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
-  </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="FinishImageExporter.Tests" />
-  </ItemGroup>
-</Project>

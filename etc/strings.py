@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes FinishImageExporter.App/Localization/Strings.resx and Strings.fr.resx from the table below.
+"""Writes StillLynx.App/Localization/Strings.resx and Strings.fr.resx from the table below.
 Edit the table, then run: python3 etc/strings.py
 French follows Quebec typography: a no-break space (U+00A0) before ":" and inside « », no space before "?", "!" or ";"."""
 import os
@@ -7,7 +7,7 @@ from xml.sax.saxutils import escape
 
 NB = "\u00a0"
 S = [
-    ("AppTitle", "Finish Image Exporter", "Exportateur d'images d'arrivée"),
+    ("AppTitle", "StillLynx", "Exportateur d'images d'arrivée"),
     ("MenuFile", "_File", "_Fichier"),
     ("MenuExport", "_Export Image", "_Exporter l'image"),
     ("MenuRefresh", "_Refresh", "_Actualiser"),
@@ -119,7 +119,10 @@ S = [
     ("SettingsCrop", "_Crop around the finish", "_Rogner autour de l'arrivée"),
     ("SettingsFull", "F_ull image", "Image _complète"),
     ("SettingsMargin", "_Margin (pixels)", "_Marge (pixels)"),
-    ("SettingsMarginHelp", "Pixels kept on each side of the first and last finish lines.", "Pixels conservés de chaque côté de la première et de la dernière ligne d'arrivée."),
+    ("SettingsCropHelp", "Crop keeps the image from the first finish line to the last, plus the margin on each side: passes before the first finisher and after the last are left out. Full image keeps the whole capture.",
+     "Rogner garde l'image de la première ligne d'arrivée à la dernière, plus la marge de chaque côté" + NB + ": les passages avant le premier arrivé et après le dernier sont retirés. Image complète garde toute la capture."),
+    ("SettingsMarginHelp", "Pixels kept before the first finish line and after the last. At 1000 frames a second, 300 pixels is 0.3 s.",
+     "Pixels conservés avant la première ligne d'arrivée et après la dernière. À 1000 images par seconde, 300 pixels font 0,3" + NB + "s."),
     ("SettingsLineColour", "_Finish line colour", "Couleur de la ligne d'_arrivée"),
     ("SettingsShowSplits", "Line at the last _split", "Ligne au dernier temps de _passage"),
     ("SettingsShowSplitsHelp", "A second line at each skater's last split in the .lif, when that time is on the image. Its label goes along the bottom of the image.",
@@ -154,7 +157,7 @@ S = [
     ("SettingsLineOutlineHelp", "The dark outline on each side makes a line easy to see on ice and on dark suits; without it, the frames beside the line stay visible. A line at a time in a capture gap is always dotted.",
      "Le contour foncé de chaque côté rend une ligne facile à voir sur la glace et sur les combinaisons foncées. Sans contour, les images à côté de la ligne restent visibles. Une ligne à un temps dans un trou de capture est toujours pointillée."),
     ("MarginInvalid", "The margin is a number from 0 to 10000.", "La marge est un nombre de 0 à 10000."),
-    ("AboutTitle", "About Finish Image Exporter", "À propos de l'Exportateur d'images d'arrivée"),
+    ("AboutTitle", "About StillLynx", "À propos de l'Exportateur d'images d'arrivée"),
     ("AboutVersion", "Version", "Version"),
     ("AboutDescription", "Makes finish images of FinishLynx races, with a line at each skater's finish time.",
      "Crée des images d'arrivée des courses FinishLynx, avec une ligne au temps d'arrivée de chaque patineur."),
@@ -179,6 +182,6 @@ def write(path, column):
             f.write(f'  <data name="{row[0]}" xml:space="preserve"><value>{escape(row[column])}</value></data>\n')
         f.write("</root>\n")
 
-root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "FinishImageExporter.App", "Localization")
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "StillLynx.App", "Localization")
 write(os.path.join(root, "Strings.resx"), 1)
 write(os.path.join(root, "Strings.fr.resx"), 2)

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="StillLynx.App/StillLynx.App.csproj" />
+  <Project Path="StillLynx.Core/StillLynx.Core.csproj" />
+  <Project Path="StillLynx.Tests/StillLynx.Tests.csproj" />
+</Solution>
