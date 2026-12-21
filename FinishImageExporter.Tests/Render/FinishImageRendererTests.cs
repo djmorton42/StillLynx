@@ -94,18 +94,79 @@ public class FinishImageRendererTests
     [InlineData("", false)]
     public void A_colour_is_six_hex_digits(string text, bool valid) => Assert.Equal(valid, RenderOptions.ParseColour(text) is not null);
 
-    [Fact]
-    public void An_approximate_line_is_dashed()
+    /// <summary>The lengths of the yellow runs down the column of a mark at 1000, below the labels.</summary>
+    private static List<int> YellowRuns(RenderOptions options, bool approximate, MarkKind kind = MarkKind.Finish)
     {
         using var image = Image();
-
-        var (jpeg, layout) = FinishImageRenderer.Render(image, [new(1000, "L4", true)], [], [], new RenderOptions(true, 100));
-
+        var (jpeg, layout) = FinishImageRenderer.Render(image, [new(1000, "L4", approximate, kind)], [], [], options);
         using var result = SKBitmap.Decode(jpeg);
         var x = layout.ImageLeft + 1000 - layout.CropLeft;
-        var column = Enumerable.Range(layout.ImageTop + 60, 100).Select(y => IsYellow(result.GetPixel(x, y))).ToList();
-        Assert.Contains(true, column);
-        Assert.Contains(false, column);
+        var runs = new List<int>();
+        var run = 0;
+        foreach (var y in Enumerable.Range(layout.ImageTop + 60, 100))
+        {
+            if (IsYellow(result.GetPixel(x, y)))
+            {
+                run++;
+            }
+            else if (run > 0)
+            {
+                runs.Add(run);
+                run = 0;
+            }
+        }
+
+        runs.Add(run);
+        return runs;
+    }
+
+    [Fact]
+    public void A_line_is_solid_by_default() =>
+        Assert.Equal([100], YellowRuns(new RenderOptions(true, 100), approximate: false));
+
+    [Fact]
+    public void A_finish_line_is_dashed_when_asked()
+    {
+        var runs = YellowRuns(new RenderOptions(true, 100) { FinishDashed = true }, approximate: false);
+
+        Assert.True(runs.Count > 3, string.Join(",", runs));
+        Assert.Contains(runs.Max(), new[] { 9, 10, 11 });
+    }
+
+    [Fact]
+    public void A_split_line_is_dashed_only_by_its_own_setting()
+    {
+        var options = new RenderOptions(true, 100, SplitColour: "#FFE000");
+
+        Assert.Equal([100], YellowRuns(options with { FinishDashed = true }, approximate: false, MarkKind.Split));
+        Assert.True(YellowRuns(options with { SplitDashed = true }, approximate: false, MarkKind.Split).Count > 3);
+    }
+
+    [Fact]
+    public void An_approximate_line_is_dotted_whatever_the_style()
+    {
+        foreach (var dashed in new[] { false, true })
+        {
+            var runs = YellowRuns(new RenderOptions(true, 100) { FinishDashed = dashed }, approximate: true);
+
+            Assert.True(runs.Count > 8, string.Join(",", runs));
+            Assert.True(runs.Max() <= 5, string.Join(",", runs));
+        }
+    }
+
+    [Fact]
+    public void The_split_outline_has_its_own_setting()
+    {
+        using var image = Image();
+        image.Erase(new SKColor(0xC0, 0xC0, 0xC0));
+        FinishMark[] marks = [new(1000, "L4", false), new(1040, "L4", false, MarkKind.Split)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 100, Outline: true) { SplitOutline = false });
+
+        using var result = SKBitmap.Decode(jpeg);
+        var y = layout.ImageTop + image.Height / 2;
+        Assert.True(result.GetPixel(layout.ImageLeft + 1000 - layout.CropLeft + 1, y).Red < 100, "finish outline");
+        Assert.True(result.GetPixel(layout.ImageLeft + 1040 - layout.CropLeft + 1, y).Red > 150, "no split outline");
     }
 
     [Theory]

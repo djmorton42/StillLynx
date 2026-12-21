@@ -202,10 +202,11 @@ public class MainWindowViewModelTests : IDisposable
         viewModel.Settings.FinishColour.ChooseCommand.Execute("#00E5FF");
         viewModel.Settings.SplitColour.Text = "ff2020";
         viewModel.Settings.LineOutline = false;
+        viewModel.Settings.SplitDashed = true;
 
         Assert.Null(viewModel.Settings.FinishColour.Error);
         var saved = new UserPreferencesStore(Path.Combine(_root.Path, "prefs")).Load();
-        Assert.Equal(("#00E5FF", "#FF2020", false), (saved.LineColour, saved.SplitColour, saved.LineOutline));
+        Assert.Equal(("#00E5FF", "#FF2020", false, true, false, true), (saved.LineColour, saved.SplitColour, saved.LineOutline, saved.SplitOutline, saved.FinishDashed, saved.SplitDashed));
     }
 
     [Fact]

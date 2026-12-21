@@ -171,6 +171,24 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Set(value, _preferences.LineOutline, v => _preferences.LineOutline = v);
     }
 
+    public bool SplitOutline
+    {
+        get => _preferences.SplitOutline;
+        set => Set(value, _preferences.SplitOutline, v => _preferences.SplitOutline = v);
+    }
+
+    public bool FinishDashed
+    {
+        get => _preferences.FinishDashed;
+        set => Set(value, _preferences.FinishDashed, v => _preferences.FinishDashed = v);
+    }
+
+    public bool SplitDashed
+    {
+        get => _preferences.SplitDashed;
+        set => Set(value, _preferences.SplitDashed, v => _preferences.SplitDashed = v);
+    }
+
     public bool CropToFinish
     {
         get => _preferences.CropToFinish;

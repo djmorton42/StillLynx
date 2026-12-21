@@ -141,7 +141,7 @@ The export id is `<race>-<yyyyMMdd-HHmmss>`, with `-2`, `-3`, … if that log al
    2. For each mark with time t:
       - t before `FirstTime` or after `LastTime`: no line; the footer lists it as "not in the image".
       - Else `ImageDraw;Window=w;HashTime=<t>;` then `ImageGetInfo;Window=w;Options=96;` → `Hash` x and the frame `Time`.
-      - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dashed; the footer lists it as approximate.
+      - If |frame time − t| > 2 / rate: the time is in a capture gap. Draw the line dotted (whatever line style is chosen); the footer lists it as approximate.
    3. `ImageExport;Window=w;Area=0a,0a,-1a,-1a;File=fie-<export id>-cam<w>;`. A name only: FinishLynx writes it to its output folder (the results folder) and replies `Error` for a path.
    4. Read it from the results folder, opened exclusively (so not while FinishLynx still writes it); retry for up to 2 s. If it is missing or not width × height, stop with an error.
    5. Draw the overlays (next section) and write the result to the output folder.

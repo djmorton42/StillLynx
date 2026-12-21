@@ -48,4 +48,13 @@ public sealed class UserPreferences
 
     /// <summary>True: a dark outline on each side of the finish lines.</summary>
     public bool LineOutline { get; set; } = true;
+
+    /// <summary>True: a dark outline on each side of the split lines.</summary>
+    public bool SplitOutline { get; set; } = true;
+
+    /// <summary>True: the finish lines are dashed. False: solid.</summary>
+    public bool FinishDashed { get; set; }
+
+    /// <summary>True: the split lines are dashed. False: solid.</summary>
+    public bool SplitDashed { get; set; }
 }

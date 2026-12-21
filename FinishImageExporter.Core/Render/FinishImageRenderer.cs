@@ -5,7 +5,7 @@ namespace FinishImageExporter.Core.Render;
 /// <summary>A line on the finish image.</summary>
 /// <param name="X">The pixel column in the exported image: the column of the hash line at the skater's time.</param>
 /// <param name="Label">The text at the top of the line, for example <c>L4  2:47.652</c>.</param>
-/// <param name="Approximate">True if the time is in a capture gap: the line is dashed.</param>
+/// <param name="Approximate">True if the time is in a capture gap: the line is dotted.</param>
 public sealed record FinishMark(int X, string Label, bool Approximate, MarkKind Kind = MarkKind.Finish);
 
 /// <summary>What a line marks. Finish labels go along the top of the image, split labels along the bottom.</summary>
@@ -20,10 +20,19 @@ public enum MarkKind
 /// <param name="Margin">Pixels kept on each side of the marks.</param>
 /// <param name="LineColour">The colour of the 1 px line at each finish, as <c>#RRGGBB</c>. Not a colour: the default yellow.</param>
 /// <param name="SplitColour">The colour of the line at each split. Not a colour: the default cyan.</param>
-/// <param name="Outline">True: a 1 px dark outline on each side of the line, so it shows on ice and on dark suits. False: the line alone, and the frames beside it stay visible.</param>
+/// <param name="Outline">True: a 1 px dark outline on each side of the finish lines, so they show on ice and on dark suits. False: the line alone, and the frames beside it stay visible.</param>
 public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, string LineColour = RenderOptions.DefaultLineColour, bool Outline = true,
     string SplitColour = RenderOptions.DefaultSplitColour)
 {
+    /// <summary>True: the dark outline on the split lines too. Like <see cref="Outline"/> for the finish lines.</summary>
+    public bool SplitOutline { get; init; } = true;
+
+    /// <summary>True: the finish lines are dashed. False: solid.</summary>
+    public bool FinishDashed { get; init; }
+
+    /// <summary>True: the split lines are dashed. False: solid.</summary>
+    public bool SplitDashed { get; init; }
+
     public const string DefaultLineColour = "#FFE000";
     public const string DefaultSplitColour = "#00E5FF";
 
@@ -119,7 +128,10 @@ public static class FinishImageRenderer
         // Splits first, so a finish line on the same column is on top.
         foreach (var i in Enumerable.Range(0, shown.Count).OrderBy(i => shown[i].Kind == MarkKind.Finish))
         {
-            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, shown[i].Approximate, ColourOf(shown[i]), options.Outline);
+            var mark = shown[i];
+            var split = mark.Kind == MarkKind.Split;
+            var style = mark.Approximate ? LineStyle.Dotted : (split ? options.SplitDashed : options.FinishDashed) ? LineStyle.Dashed : LineStyle.Solid;
+            DrawLine(canvas, columns[i], headerHeight, headerHeight + image.Height, style, ColourOf(mark), split ? options.SplitOutline : options.Outline);
         }
 
         var rowHeight = (int)Math.Ceiling(LabelFontSize * 1.3) + 2;
@@ -218,16 +230,28 @@ public static class FinishImageRenderer
         return boxes;
     }
 
-    /// <summary>A 1 px line, with a 1 px dark outline on each side if <paramref name="withOutline"/>. Dashed if approximate.</summary>
-    private static void DrawLine(SKCanvas canvas, int x, int top, int bottom, bool dashed, SKColor colour, bool withOutline)
+    /// <summary>A line: solid, dashed (10 px on, 6 off), or dotted (3 on, 4 off) for a time in a capture gap.</summary>
+    private enum LineStyle
     {
-        const int dash = 10;
-        const int gap = 6;
+        Solid,
+        Dashed,
+        Dotted,
+    }
+
+    /// <summary>A 1 px line, with a 1 px dark outline on each side if <paramref name="withOutline"/>.</summary>
+    private static void DrawLine(SKCanvas canvas, int x, int top, int bottom, LineStyle style, SKColor colour, bool withOutline)
+    {
+        var (dash, gap) = style switch
+        {
+            LineStyle.Dashed => (10, 6),
+            LineStyle.Dotted => (3, 4),
+            _ => (bottom - top, 0),
+        };
         using var outline = new SKPaint { Color = OutlineColour, IsAntialias = false };
         using var line = new SKPaint { Color = colour, IsAntialias = false };
-        for (var y = top; y < bottom; y += dashed ? dash + gap : bottom - top)
+        for (var y = top; y < bottom; y += dash + gap)
         {
-            var end = dashed ? Math.Min(y + dash, bottom) : bottom;
+            var end = Math.Min(y + dash, bottom);
             if (withOutline)
             {
                 canvas.DrawRect(new SKRect(x - 1, y, x + 2, end), outline);

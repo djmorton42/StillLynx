@@ -145,6 +145,14 @@
                                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="24" Margin="258,0,0,0">
+                            <CheckBox IsChecked="{Binding FinishDashed}">
+                                <AccessText Text="{Binding L[SettingsFinishDashed]}" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding LineOutline}">
+                                <AccessText Text="{Binding L[SettingsFinishOutline]}" />
+                            </CheckBox>
+                        </StackPanel>
                         <CheckBox IsChecked="{Binding ShowSplits}" Margin="258,0,0,0">
                             <AccessText Text="{Binding L[SettingsShowSplits]}" />
                         </CheckBox>
@@ -174,10 +182,15 @@
                                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </Grid>
-                        <CheckBox IsChecked="{Binding LineOutline}" Margin="258,0,0,0">
-                            <AccessText Text="{Binding L[SettingsLineOutline]}" />
-                        </CheckBox>
-                        <TextBlock Classes="help" Text="{Binding L[SettingsLineOutlineHelp]}" Margin="286,-4,0,0" />
+                        <StackPanel Orientation="Horizontal" Spacing="24" Margin="258,0,0,0" IsEnabled="{Binding ShowSplits}">
+                            <CheckBox IsChecked="{Binding SplitDashed}">
+                                <AccessText Text="{Binding L[SettingsSplitDashed]}" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding SplitOutline}">
+                                <AccessText Text="{Binding L[SettingsSplitOutline]}" />
+                            </CheckBox>
+                        </StackPanel>
+                        <TextBlock Classes="help" Text="{Binding L[SettingsLineOutlineHelp]}" Margin="258,0,0,0" />
                     </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

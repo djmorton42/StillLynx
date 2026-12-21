@@ -43,5 +43,5 @@ public sealed record ExportTexts(
     string Exported = "Exported {0}",
     string NoTime = "{0}  {1}",
     string NotInImage = "{0}: not in the image",
-    string Approximate = "{0}: approximate (capture gap, dashed line)",
+    string Approximate = "{0}: approximate (capture gap, dotted line)",
     string NoPlace = "No time");

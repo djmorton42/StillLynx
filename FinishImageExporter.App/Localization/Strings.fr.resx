@@ -138,8 +138,11 @@
   <data name="Field_lap" xml:space="preserve"><value>Temps du dernier tour</value></data>
   <data name="SettingsLineColourHelp" xml:space="preserve"><value>Une couleur en #RRGGBB, ou cliquez sur une pastille.</value></data>
   <data name="LineColourInvalid" xml:space="preserve"><value>La couleur compte six chiffres hexadécimaux, par exemple #FFE000.</value></data>
-  <data name="SettingsLineOutline" xml:space="preserve"><value>C_ontour foncé de chaque côté de la ligne</value></data>
-  <data name="SettingsLineOutlineHelp" xml:space="preserve"><value>Rend la ligne facile à voir sur la glace et sur les combinaisons foncées. Sans contour, les images à côté de la ligne restent visibles.</value></data>
+  <data name="SettingsFinishDashed" xml:space="preserve"><value>_Tirets</value></data>
+  <data name="SettingsFinishOutline" xml:space="preserve"><value>C_ontour foncé</value></data>
+  <data name="SettingsSplitDashed" xml:space="preserve"><value>Tir_ets</value></data>
+  <data name="SettingsSplitOutline" xml:space="preserve"><value>Contour fo_ncé</value></data>
+  <data name="SettingsLineOutlineHelp" xml:space="preserve"><value>Le contour foncé de chaque côté rend une ligne facile à voir sur la glace et sur les combinaisons foncées. Sans contour, les images à côté de la ligne restent visibles. Une ligne à un temps dans un trou de capture est toujours pointillée.</value></data>
   <data name="MarginInvalid" xml:space="preserve"><value>La marge est un nombre de 0 à 10000.</value></data>
   <data name="AboutTitle" xml:space="preserve"><value>À propos de l'Exportateur d'images d'arrivée</value></data>
   <data name="AboutVersion" xml:space="preserve"><value>Version</value></data>
