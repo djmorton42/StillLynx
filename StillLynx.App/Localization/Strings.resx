@@ -85,6 +85,8 @@
   <data name="ImageExported" xml:space="preserve"><value>Exported {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>No time</value></data>
   <data name="ImageNotInImage" xml:space="preserve"><value>{0} not in the image</value></data>
+  <data name="ImageLegendFinish" xml:space="preserve"><value>Finish</value></data>
+  <data name="ImageLegendSplit" xml:space="preserve"><value>Last split</value></data>
   <data name="ImageApproximate" xml:space="preserve"><value>{0} approximate (dotted)</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
   <data name="SettingsClose" xml:space="preserve"><value>Close</value></data>

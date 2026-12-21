@@ -89,6 +89,8 @@ S = [
     ("ImageExported", "Exported {0}", "Exportée le {0}"),
     ("ImageNoPlace", "No time", "Sans temps"),
     ("ImageNotInImage", "{0} not in the image", "{0} hors de l'image"),
+    ("ImageLegendFinish", "Finish", "Arrivée"),
+    ("ImageLegendSplit", "Last split", "Dernier passage"),
     ("ImageApproximate", "{0} approximate (dotted)", "{0} approximatif (pointillé)"),
     ("SettingsTitle", "Settings", "Paramètres"),
     ("SettingsClose", "Close", "Fermer"),

@@ -230,7 +230,7 @@ public class FinishImageRendererTests
     {
         var boxes = FinishImageRenderer.PlaceLabels([(100, 90), (104, 90), (108, 90), (400, 90)], left: 0, right: 1000, top: 10, rowHeight: 20);
 
-        Assert.Equal([10, 33, 56, 10], boxes.Select(box => box.Top));
+        Assert.Equal([10, 33, 10, 10], boxes.Select(box => box.Top));
         for (var i = 0; i < boxes.Count; i++)
         {
             for (var j = i + 1; j < boxes.Count; j++)
@@ -238,6 +238,39 @@ public class FinishImageRendererTests
                 Assert.False(SKRectI.Intersect(boxes[i], boxes[j]) is { IsEmpty: false }, $"{i} and {j} overlap");
             }
         }
+    }
+
+    [Fact]
+    public void Labels_of_close_lines_go_outside_the_group_and_cover_none_of_its_lines()
+    {
+        int[] lines = [500, 505, 509, 512];
+
+        var boxes = FinishImageRenderer.PlaceLabels([.. lines.Select(x => (x, 90))], left: 0, right: 1000, top: 0, rowHeight: 20);
+
+        // The left half left of the group, the right half right of it.
+        Assert.True(boxes[0].Right < 500 && boxes[1].Right < 500, "left half");
+        Assert.True(boxes[2].Left > 512 && boxes[3].Left > 512, "right half");
+        Assert.All(boxes, box => Assert.DoesNotContain(lines, x => x >= box.Left && x <= box.Right));
+    }
+
+    [Fact]
+    public void Close_finishes_get_labels_outside_them_and_a_leader_where_a_label_is_not_beside_its_line()
+    {
+        using var image = Image();
+        image.Erase(new SKColor(0xC0, 0xC0, 0xC0));
+        FinishMark[] marks = [new(1000, "L4  2:47.652", false), new(1004, "L1  2:47.656", false), new(1008, "L2  2:47.660", false)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 200));
+
+        using var result = SKBitmap.Decode(jpeg);
+        var (a, b, c) = (layout.ColumnOf(1000)!.Value, layout.ColumnOf(1004)!.Value, layout.ColumnOf(1008)!.Value);
+        Assert.True(layout.Labels[0].Right < a && layout.Labels[1].Right < a, "first two labels left of the lines");
+        Assert.True(layout.Labels[2].Left > c, "last label right of the lines");
+        // The second label is not beside its line: a leader runs from it across the first line to its own, with a dot there.
+        var middle = layout.Labels[1].MidY;
+        Assert.True(IsYellow(result.GetPixel(a - 1, middle)), "leader");
+        Assert.True(IsYellow(result.GetPixel(b + 2, middle)), "dot on its line");
+        Assert.False(IsYellow(result.GetPixel(b + 2, layout.Labels[0].MidY)), "no dot for the first label, beside its line");
     }
 
     [Fact]

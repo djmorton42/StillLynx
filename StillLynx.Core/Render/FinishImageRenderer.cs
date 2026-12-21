@@ -42,6 +42,12 @@ public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, s
     /// <summary>Pixels kept on each side of a cut, next to the finish lines around it.</summary>
     public int GapMargin { get; init; } = 150;
 
+    /// <summary>The legend of the finish lines at the right of the header, or null for none.</summary>
+    public string? FinishLegend { get; init; }
+
+    /// <summary>The legend of the split lines at the right of the header, or null for none. Shown only when the image has a split line.</summary>
+    public string? SplitLegend { get; init; }
+
     public const string DefaultLineColour = "#FFE000";
     public const string DefaultSplitColour = "#00E5FF";
 
@@ -88,6 +94,8 @@ public static class FinishImageRenderer
     private const int LabelGap = 6;
     private const int LabelRowGap = 3;
     private const int MaxLabelRows = 8;
+    private const int LegendSampleWidth = 12;
+    private const int LegendGap = 16;
 
     private static readonly SKColor OutlineColour = new(0x10, 0x10, 0x10);
     private static readonly SKColor LabelBoxColour = new(0x10, 0x18, 0x24, 0xD0);
@@ -113,7 +121,24 @@ public static class FinishImageRenderer
         var cropLeft = ranges[0].Left;
         var cropWidth = ranges.Sum(range => range.Right - range.Left + 1) + (ranges.Count - 1) * CutWidth;
 
-        var headerWidth = header.Count == 0 ? 0 : (int)Math.Ceiling(header.Max(line => headerFont.MeasureText(line))) + 2 * Padding;
+        var finishColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
+        var splitColour = RenderOptions.ParseColour(options.SplitColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultSplitColour)!.Value;
+        SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : finishColour;
+
+        // A legend at the right of the header: a sample of each kind of line on the image, with its name.
+        List<(string Text, SKColor Colour)> legend = [];
+        if (header.Count > 0 && options.FinishLegend is { Length: > 0 } finishLegend && marks.Any(mark => mark.Kind == MarkKind.Finish))
+        {
+            legend.Add((finishLegend, finishColour));
+        }
+
+        if (header.Count > 0 && options.SplitLegend is { Length: > 0 } splitLegend && marks.Any(mark => mark.Kind == MarkKind.Split))
+        {
+            legend.Add((splitLegend, splitColour));
+        }
+
+        var legendWidth = legend.Sum(entry => LegendSampleWidth + (int)Math.Ceiling(labelFont.MeasureText(entry.Text)) + LegendGap);
+        var headerWidth = header.Count == 0 ? 0 : (int)Math.Ceiling(header.Max(line => headerFont.MeasureText(line))) + 2 * Padding + (legendWidth > 0 ? legendWidth + 2 * LegendGap : 0);
         var width = Math.Max(cropWidth, headerWidth);
         var imageLeft = (width - cropWidth) / 2;
 
@@ -134,6 +159,16 @@ public static class FinishImageRenderer
             canvas.DrawText(header[i], Padding, Padding + i * headerLineHeight + HeaderFontSize, SKTextAlign.Left, headerFont, textPaint);
         }
 
+        var legendX = width - Padding - legendWidth + LegendGap;
+        foreach (var (text, colour) in legend)
+        {
+            var sampleTop = Padding + 2;
+            using var sample = new SKPaint { Color = colour, IsAntialias = false };
+            canvas.DrawRect(new SKRect(legendX, sampleTop, legendX + 4, sampleTop + HeaderFontSize), sample);
+            canvas.DrawText(text, legendX + LegendSampleWidth, Padding + HeaderFontSize - 1, SKTextAlign.Left, labelFont, textPaint);
+            legendX += LegendSampleWidth + (int)Math.Ceiling(labelFont.MeasureText(text)) + LegendGap;
+        }
+
         var pieces = new List<ImagePiece>();
         var pieceLeft = imageLeft;
         foreach (var (left, right) in ranges)
@@ -150,10 +185,6 @@ public static class FinishImageRenderer
         }
 
         int? ColumnOf(int x) => pieces.FirstOrDefault(piece => x >= piece.SourceLeft && x <= piece.SourceRight) is { } piece ? piece.Left + x - piece.SourceLeft : null;
-
-        var finishColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
-        var splitColour = RenderOptions.ParseColour(options.SplitColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultSplitColour)!.Value;
-        SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : finishColour;
 
         // Marks outside the kept stretches (a split far from the finish, or in a cut) are not drawn.
         var shown = marks.Where(mark => ColumnOf(mark.X) is not null).ToList();
@@ -189,12 +220,16 @@ public static class FinishImageRenderer
         using var boxPaint = new SKPaint { Color = LabelBoxColour, IsAntialias = true };
         for (var i = 0; i < shown.Count; i++)
         {
+            DrawLeader(canvas, boxes[i], columns[i], ColourOf(shown[i]));
+        }
+
+        for (var i = 0; i < shown.Count; i++)
+        {
             var box = boxes[i];
             canvas.DrawRoundRect(new SKRect(box.Left, box.Top, box.Right, box.Bottom), 3, 3, boxPaint);
-            // A bar in the line's colour on the side of the label nearest the image's middle, so the label's line is clear.
-            using var barPaint = new SKPaint { Color = ColourOf(shown[i]), IsAntialias = false };
-            var barTop = shown[i].Kind == MarkKind.Finish ? box.Bottom - 2 : box.Top;
-            canvas.DrawRect(new SKRect(box.Left + 3, barTop, box.Right - 3, barTop + 2), barPaint);
+            // A border in the line's colour, so a label goes with the lines of its colour.
+            using var borderPaint = new SKPaint { Color = ColourOf(shown[i]), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+            canvas.DrawRoundRect(new SKRect(box.Left + 0.5f, box.Top + 0.5f, box.Right - 0.5f, box.Bottom - 0.5f), 3, 3, borderPaint);
             canvas.DrawText(shown[i].Label, box.Left + LabelPadding, box.Top + (box.Height + LabelFontSize * 0.72f) / 2, SKTextAlign.Left, labelFont, textPaint);
         }
 
@@ -282,18 +317,54 @@ public static class FinishImageRenderer
     }
 
     /// <summary>
-    /// The box of each label. A label is right of its line; if it does not fit there, left of it.
-    /// A label that would overlap one already placed goes on the next row. Reason: skaters can finish within a few pixels of each other.
+    /// The box of each label. A lone label is right of its line; if it does not fit there, left of it.
+    /// Lines so close that a label beside one would cover the next form a group: the labels of the left half of the group go left of the group,
+    /// the others right of it, so no label covers a line of the group; the renderer joins each to its line with a leader.
+    /// A label that would overlap one already placed goes on the next row.
     /// </summary>
     /// <param name="labels">The column of each line and the width of its label, in mark order.</param>
     internal static IReadOnlyList<SKRectI> PlaceLabels(IReadOnlyList<(int X, int Width)> labels, int left, int right, int top, int rowHeight)
     {
+        var order = Enumerable.Range(0, labels.Count).OrderBy(i => labels[i].X).ToList();
+
+        // Groups of close lines, left to right.
+        var groups = new List<List<int>>();
+        foreach (var i in order)
+        {
+            if (groups.Count > 0 && groups[^1][^1] is var previous && labels[i].X <= labels[previous].X + 3 + labels[previous].Width + LabelGap)
+            {
+                groups[^1].Add(i);
+            }
+            else
+            {
+                groups.Add([i]);
+            }
+        }
+
+        var lefts = new int[labels.Count];
+        foreach (var group in groups)
+        {
+            var groupLeft = labels[group[0]].X;
+            var groupRight = labels[group[^1]].X;
+            var leftCount = group.Count == 1 ? 0 : (group.Count + 1) / 2;
+            for (var k = 0; k < group.Count; k++)
+            {
+                var width = labels[group[k]].Width;
+                var onRight = groupRight + 3;
+                var onLeft = groupLeft - 2 - width;
+                // The side asked for, or the other side if the label does not fit in the image there.
+                lefts[group[k]] = k < leftCount
+                    ? onLeft >= left ? onLeft : onRight + width <= right ? onRight : Math.Max(left, onLeft)
+                    : onRight + width <= right ? onRight : Math.Max(left, onLeft);
+            }
+        }
+
         var rows = new List<List<SKRectI>>();
         var boxes = new SKRectI[labels.Count];
-        foreach (var i in Enumerable.Range(0, labels.Count).OrderBy(i => labels[i].X))
+        foreach (var i in order)
         {
-            var (x, width) = labels[i];
-            var boxLeft = x + 3 + width <= right ? x + 3 : Math.Max(left, x - 2 - width);
+            var width = labels[i].Width;
+            var boxLeft = lefts[i];
             var row = 0;
             while (row < rows.Count && row < MaxLabelRows - 1 && rows[row].Any(placed => placed.Left < boxLeft + width + LabelGap && boxLeft < placed.Right + LabelGap))
             {
@@ -312,6 +383,28 @@ public static class FinishImageRenderer
         }
 
         return boxes;
+    }
+
+    /// <summary>
+    /// A leader from a label to its line, when the label is not right beside the line: a line in the line's colour at the label's middle,
+    /// with a dot on the line. Reason: in a group of close lines, the label's side alone does not say which line it belongs to.
+    /// </summary>
+    private static void DrawLeader(SKCanvas canvas, SKRectI box, int x, SKColor colour)
+    {
+        var from = box.Left > x ? box.Left : box.Right;
+        if (Math.Abs(from - x) <= 4)
+        {
+            return;
+        }
+
+        var y = box.MidY;
+        var (start, end) = from < x ? (from, x) : (x, from);
+        using var outline = new SKPaint { Color = OutlineColour, IsAntialias = false };
+        using var line = new SKPaint { Color = colour, IsAntialias = false };
+        canvas.DrawRect(new SKRect(start, y - 1, end + 1, y + 2), outline);
+        canvas.DrawRect(new SKRect(start, y, end + 1, y + 1), line);
+        canvas.DrawRect(new SKRect(x - 3, y - 3, x + 4, y + 4), outline);
+        canvas.DrawRect(new SKRect(x - 2, y - 2, x + 3, y + 3), line);
     }
 
     /// <summary>A line: solid, dashed (10 px on, 6 off), or dotted (3 on, 4 off) for a time in a capture gap.</summary>

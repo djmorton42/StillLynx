@@ -85,6 +85,8 @@
   <data name="ImageExported" xml:space="preserve"><value>Exportée le {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>Sans temps</value></data>
   <data name="ImageNotInImage" xml:space="preserve"><value>{0} hors de l'image</value></data>
+  <data name="ImageLegendFinish" xml:space="preserve"><value>Arrivée</value></data>
+  <data name="ImageLegendSplit" xml:space="preserve"><value>Dernier passage</value></data>
   <data name="ImageApproximate" xml:space="preserve"><value>{0} approximatif (pointillé)</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Paramètres</value></data>
   <data name="SettingsClose" xml:space="preserve"><value>Fermer</value></data>

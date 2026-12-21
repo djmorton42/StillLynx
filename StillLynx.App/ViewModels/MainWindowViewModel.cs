@@ -423,7 +423,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             FinishLabel = Preferences.FinishLabel,
             ShowSplits = Preferences.ShowSplits,
             SplitLabel = Preferences.SplitLabel,
-            Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"]),
+            Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"], L["ImageLegendFinish"], L["ImageLegendSplit"]),
         };
         var exported = false;
 

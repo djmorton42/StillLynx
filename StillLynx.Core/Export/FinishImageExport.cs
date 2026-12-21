@@ -202,7 +202,8 @@ public sealed class FinishImageExport(
                 .. notInImage.Select(label => string.Format(CultureInfo.InvariantCulture, settings.Texts.NotInImage, label)),
                 .. approximate.Select(label => string.Format(CultureInfo.InvariantCulture, settings.Texts.Approximate, label)),
             ];
-            var (jpeg, _) = FinishImageRenderer.Render(image, drawn, header, footer, settings.Render);
+            var (jpeg, _) = FinishImageRenderer.Render(image, drawn, header, footer,
+                settings.Render with { FinishLegend = settings.Texts.FinishLegend, SplitLegend = settings.Texts.SplitLegend });
             var output = Path.Combine(settings.OutputFolder, $"{LynxPaths.SafeName(raceNumber)}-cam{w}.jpg");
             WriteOutput(output, jpeg, w);
             files.Add(output);
