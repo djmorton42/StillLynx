@@ -27,7 +27,7 @@ public sealed class FinishImageExport(
         async (timeout, log, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken, log).ConfigureAwait(false);
 
     /// <param name="lifFile">The <c>.lif</c> of the race in the results folder.</param>
-    /// <param name="eventFile">The <c>.evn</c> of the race in the events folder. FinishLynx opens it where it is.</param>
+    /// <param name="eventFile">The <c>.evn</c> of the race in the events folder. FinishLynx opens it where it is, by its full path: it runs on this computer.</param>
     /// <exception cref="ExportException">A step failed.</exception>
     public async Task<ExportResult> RunAsync(string lifFile, string eventFile, string raceNumber, ExportSettings settings,
         IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -105,8 +105,8 @@ public sealed class FinishImageExport(
 
         // 3. Open the event where it is.
         progress?.Report(new ExportProgress(ExportStage.OpeningEvent, raceNumber));
-        var eventForLynx = LynxPaths.ForLynx(eventFile, settings.EventsFolder, settings.EventsFolderForLynx);
-        await Step(ExportFailure.OpenEvent, 0, () => remote.EventOpenAsync(eventForLynx, cancellationToken)).ConfigureAwait(false);
+        // The full path: a file name alone replies Error.
+        await Step(ExportFailure.OpenEvent, 0, () => remote.EventOpenAsync(eventFile, cancellationToken)).ConfigureAwait(false);
 
         // 4. The windows: ImageGetInfo for 1, 2, … until one does not reply Ok.
         progress?.Report(new ExportProgress(ExportStage.FindingCameras, raceNumber));

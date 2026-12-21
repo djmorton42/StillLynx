@@ -409,7 +409,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
-        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder, Preferences.EventsFolder, Settings.EffectiveEventsFolderForLynx,
+        var settings = new ExportSettings(Preferences.OutputFolder, Preferences.ResultsFolder,
             new RenderOptions(Preferences.CropToFinish, Preferences.Margin, Preferences.LineColour, Preferences.LineOutline, Preferences.SplitColour))
         {
             LogFolder = Preferences.WriteLog ? LogFolder : null,

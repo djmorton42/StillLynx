@@ -53,8 +53,8 @@ public class FinishImageExportTests : IDisposable
     /// <summary>Camera 2: 1600 fps from 2:47.700, so the first skater (2:47.652) is not in its image.</summary>
     private static FakeWindow Camera2 => FakeWindow.Linear(1200, 48, 1600, TimeSpan.FromSeconds(167.7));
 
-    private ExportSettings Settings(string forLynx = "") =>
-        new(Output, Results, Events, forLynx, new RenderOptions(CropToFinish: true, Margin: 100)) { ReadRetryDelay = TimeSpan.Zero, LogFolder = Logs };
+    private ExportSettings Settings() =>
+        new(Output, Results, new RenderOptions(CropToFinish: true, Margin: 100)) { ReadRetryDelay = TimeSpan.Zero, LogFolder = Logs };
 
     private static FinishImageExport Export(ILynxRemote lynx) =>
         new((_, _, _) => Task.FromResult(lynx), () => Now);
@@ -180,18 +180,6 @@ public class FinishImageExportTests : IDisposable
         var result = await Run(new FakeLynx(Results, [near]));
 
         Assert.Empty(result.Cameras[0].Approximate);
-    }
-
-    [Fact]
-    public async Task The_event_goes_to_finishlynx_as_it_sees_the_events_folder()
-    {
-        var lynxRoot = @"C:\Lynx\Events";
-        var lynx = new FakeLynx(Results, [Camera1], toLocal: path => Path.Combine(Events, Path.Combine(path[(lynxRoot.Length + 1)..].Split('\\'))));
-
-        await Run(lynx, Settings(forLynx: lynxRoot));
-
-        Assert.Equal($"Command=EventOpen;File={lynxRoot}\\{EventName}.evn;", lynx.Commands[0]);
-        Assert.EndsWith("File=fie-38D-20261217-101500-cam1;", lynx.Commands[^1]);
     }
 
     [Fact]

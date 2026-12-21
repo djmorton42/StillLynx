@@ -97,8 +97,7 @@
   <data name="SettingsOutputFolderHelp" xml:space="preserve"><value>Where the finished images go.</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse…</value></data>
   <data name="SettingsLynx" xml:space="preserve"><value>FinishLynx remote control</value></data>
-  <data name="SettingsLynxHelp" xml:space="preserve"><value>The FinishLynx that exports the images. Only use a FinishLynx that is not being used for scoring or capturing. Turn on its remote control (TCP) on this port.</value></data>
-  <data name="SettingsHost" xml:space="preserve"><value>_Host</value></data>
+  <data name="SettingsLynxHelp" xml:space="preserve"><value>The FinishLynx that exports the images, on this computer. Only use a FinishLynx that is not being used for scoring or capturing. Turn on its remote control (TCP) on this port.</value></data>
   <data name="SettingsPort" xml:space="preserve"><value>_Port</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>_Test</value></data>
   <data name="TestRunning" xml:space="preserve"><value>Connecting…</value></data>
@@ -109,10 +108,6 @@
   <data name="SettingsCommandHelp" xml:space="preserve"><value>For checks and diagnosis: sends one remote-control command to FinishLynx as typed, and shows the reply.</value></data>
   <data name="TestFailed" xml:space="preserve"><value>Could not connect. {0}</value></data>
   <data name="PortInvalid" xml:space="preserve"><value>The port is a number from 1 to 65535.</value></data>
-  <data name="SettingsOtherComputer" xml:space="preserve"><value>FinishLynx runs on another _computer</value></data>
-  <data name="SettingsOtherComputerHelp" xml:space="preserve"><value>FinishLynx opens each race from the events folder and writes exported images to its output folder, which must be the results folder. On another computer, both folders must be shared with this one.</value></data>
-  <data name="SettingsEventsForLynx" xml:space="preserve"><value>Events folder on the _FinishLynx computer</value></data>
-  <data name="SettingsEventsForLynxHelp" xml:space="preserve"><value>For example C:\Lynx\Events. Leave empty if FinishLynx sees it by the same path as this computer.</value></data>
   <data name="SettingsImage" xml:space="preserve"><value>Image</value></data>
   <data name="SettingsCrop" xml:space="preserve"><value>_Crop around the finish</value></data>
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>

@@ -12,8 +12,9 @@ public sealed class UserPreferences
     /// <summary>The folder with the <c>.evn</c> and <c>.iNN</c> files. Often the same as the results folder.</summary>
     public string EventsFolder { get; set; } = "";
 
-    /// <summary>The host of the render FinishLynx.</summary>
-    public string LynxHost { get; set; } = "127.0.0.1";
+    /// <summary>FinishLynx runs on this computer. Reason: one computer keeps the paths and folders simple.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string LynxHost => "127.0.0.1";
 
     /// <summary>The remote-control port of the render FinishLynx.</summary>
     public int LynxPort { get; set; } = 7001;
@@ -23,12 +24,6 @@ public sealed class UserPreferences
 
     /// <summary>Where the finished images go.</summary>
     public string OutputFolder { get; set; } = "";
-
-    /// <summary>The events folder as the render FinishLynx sees it. Empty: the same path. Only when FinishLynx is on another computer.</summary>
-    public string EventsFolderForLynx { get; set; } = "";
-
-    /// <summary>True: the render FinishLynx is on another computer, and <see cref="EventsFolderForLynx"/> applies.</summary>
-    public bool LynxOnOtherComputer { get; set; }
 
     /// <summary>True: crop around the finish. False: the full image.</summary>
     public bool CropToFinish { get; set; } = true;

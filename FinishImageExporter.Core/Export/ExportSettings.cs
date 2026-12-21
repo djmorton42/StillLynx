@@ -8,9 +8,7 @@ namespace FinishImageExporter.Core.Export;
 /// The folder where the render FinishLynx writes its results (<c>.lif</c>), as this computer sees it: the results folder.
 /// <c>ImageExport</c> accepts only a file name, and writes the image there.
 /// </param>
-/// <param name="EventsFolder">The events folder (<c>.evn</c>, <c>.iNN</c>) as this computer sees it.</param>
-/// <param name="EventsFolderForLynx">The same folder as the render FinishLynx sees it, or empty if it is the same path.</param>
-public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder, string EventsFolder, string EventsFolderForLynx, RenderOptions Render)
+public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder, RenderOptions Render)
 {
     /// <summary>How long to wait for the connection to FinishLynx.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(5);

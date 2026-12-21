@@ -76,12 +76,10 @@
                     <StackPanel Classes="group">
                         <TextBlock Classes="heading" Text="{Binding L[SettingsLynx]}" />
                         <TextBlock Classes="help" Text="{Binding L[SettingsLynxHelp]}" />
-                        <Grid ColumnDefinitions="250,*,Auto,90,Auto" ColumnSpacing="8">
-                            <Label Content="{Binding L[SettingsHost]}" Target="HostBox" />
-                            <TextBox Grid.Column="1" Name="HostBox" Text="{Binding LynxHost}" />
-                            <Label Grid.Column="2" Content="{Binding L[SettingsPort]}" Target="PortBox" Margin="8,0,0,0" />
-                            <TextBox Grid.Column="3" Name="PortBox" Text="{Binding PortText}" />
-                            <Button Grid.Column="4" Content="{Binding L[SettingsTest]}" Command="{Binding TestConnectionCommand}" />
+                        <Grid ColumnDefinitions="250,90,Auto,*" ColumnSpacing="8">
+                            <Label Content="{Binding L[SettingsPort]}" Target="PortBox" />
+                            <TextBox Grid.Column="1" Name="PortBox" Text="{Binding PortText}" />
+                            <Button Grid.Column="2" Content="{Binding L[SettingsTest]}" Command="{Binding TestConnectionCommand}" />
                         </Grid>
                         <TextBlock Classes="fieldError" Text="{Binding PortError}" Margin="258,0,0,0"
                                    IsVisible="{Binding PortError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -90,15 +88,6 @@
                             <TextBox Grid.Column="1" Name="CommandBox" Text="{Binding CommandText}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
                             <Button Grid.Column="2" Content="{Binding L[SettingsSend]}" Command="{Binding SendCommandCommand}" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="help" Text="{Binding L[SettingsCommandHelp]}" />
-                        </Grid>
-                        <CheckBox IsChecked="{Binding LynxOnOtherComputer}" Margin="258,4,0,0">
-                            <AccessText Text="{Binding L[SettingsOtherComputer]}" />
-                        </CheckBox>
-                        <TextBlock Classes="help" Text="{Binding L[SettingsOtherComputerHelp]}" Margin="286,-4,0,0" />
-                        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4" IsVisible="{Binding LynxOnOtherComputer}">
-                            <Label Content="{Binding L[SettingsEventsForLynx]}" Target="EventsForLynxBox" />
-                            <TextBox Grid.Column="1" Name="EventsForLynxBox" Text="{Binding EventsFolderForLynx}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="help" Text="{Binding L[SettingsEventsForLynxHelp]}" />
                         </Grid>
                         <CheckBox IsChecked="{Binding WriteLog}" Margin="258,0,0,0">
                             <AccessText Text="{Binding L[SettingsWriteLog]}" />

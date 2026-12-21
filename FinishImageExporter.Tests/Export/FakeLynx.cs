@@ -18,10 +18,8 @@ internal sealed record FakeWindow(int Width, int Height, double Rate, TimeSpan F
 /// A fake render FinishLynx: it replies as the tests on equipment showed, and writes a grey JPEG on ImageExport.
 /// </summary>
 /// <param name="outputFolder">The FinishLynx output folder (where it writes .lif files): ImageExport writes there, and replies Error for a path.</param>
-/// <param name="toLocal">Turns a path as FinishLynx sees it into a local path.</param>
-internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> windows, Func<string, string>? toLocal = null) : ILynxRemote
+internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> windows) : ILynxRemote
 {
-    private readonly Func<string, string> _toLocal = toLocal ?? (path => path);
     private readonly Dictionary<int, (int X, TimeSpan Time)> _hash = [];
     private bool _eventOpen;
 
@@ -57,7 +55,7 @@ internal sealed class FakeLynx(string outputFolder, IReadOnlyList<FakeWindow> wi
         switch (name)
         {
             case "EventOpen":
-                _eventOpen = File.Exists(_toLocal(options["File"]));
+                _eventOpen = Path.IsPathRooted(options["File"]) && File.Exists(options["File"]);
                 return Reply(_eventOpen, command);
             case "ImageGetInfo":
                 return Reply(_eventOpen && window <= windows.Count, command, () => Info(window, options["Options"]));

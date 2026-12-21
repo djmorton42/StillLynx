@@ -63,29 +63,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Set(value.Trim(), _preferences.OutputFolder, v => _preferences.OutputFolder = v);
     }
 
-    /// <summary>True: FinishLynx is on another computer. The setting for its path to the events folder shows only then.</summary>
-    public bool LynxOnOtherComputer
-    {
-        get => _preferences.LynxOnOtherComputer;
-        set => Set(value, _preferences.LynxOnOtherComputer, v => _preferences.LynxOnOtherComputer = v);
-    }
-
-    /// <summary>The events folder as the FinishLynx computer sees it, or empty for the same path.</summary>
-    public string EventsFolderForLynx
-    {
-        get => _preferences.EventsFolderForLynx;
-        set => Set(value.Trim(), _preferences.EventsFolderForLynx, v => _preferences.EventsFolderForLynx = v);
-    }
-
-    /// <summary>The events folder as FinishLynx sees it: empty (the same path) unless FinishLynx is on another computer.</summary>
-    public string EffectiveEventsFolderForLynx => LynxOnOtherComputer ? _preferences.EventsFolderForLynx : "";
-
-    public string LynxHost
-    {
-        get => _preferences.LynxHost;
-        set => Set(value.Trim(), _preferences.LynxHost, v => _preferences.LynxHost = v);
-    }
-
     /// <summary>The port as typed. A valid port is saved at once; an invalid one shows <see cref="PortError"/> and is not saved.</summary>
     [ObservableProperty]
     public partial string PortText { get; set; }
@@ -279,7 +256,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         TestResult = L["TestRunning"];
         try
         {
-            await using var remote = await _connect(LynxHost, _preferences.LynxPort, CancellationToken.None);
+            await using var remote = await _connect(_preferences.LynxHost, _preferences.LynxPort, CancellationToken.None);
             var reply = await remote.SendAsync(command);
             TestResultKind = MessageKind.Success;
             TestResult = L.Format("TestOk", $"Reply={reply.Status};" + string.Concat(reply.Values.Select(pair => $"{pair.Key}={pair.Value};"))) + "\n" + command;
