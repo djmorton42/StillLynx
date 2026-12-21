@@ -113,6 +113,10 @@
   <data name="SettingsFull" xml:space="preserve"><value>Image _complète</value></data>
   <data name="SettingsMargin" xml:space="preserve"><value>_Marge (pixels)</value></data>
   <data name="SettingsCropHelp" xml:space="preserve"><value>Rogner garde l'image de la première ligne d'arrivée à la dernière, plus la marge de chaque côté : les passages avant le premier arrivé et après le dernier sont retirés. Image complète garde toute la capture.</value></data>
+  <data name="SettingsCutGaps" xml:space="preserve"><value>Retirer les longs _écarts entre les arrivées</value></data>
+  <data name="SettingsCutGapsHelp" xml:space="preserve"><value>Retire le segment entre deux lignes d'arrivée éloignées, comme les passages de patineurs dépassés, et marque la coupure d'un zigzag. Les lignes de passage dans une coupure ne sont pas tracées.</value></data>
+  <data name="SettingsGapMargin" xml:space="preserve"><value>Marge des éc_arts (pixels)</value></data>
+  <data name="SettingsGapMarginHelp" xml:space="preserve"><value>Pixels conservés à côté des lignes d'arrivée de chaque côté d'une coupure.</value></data>
   <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels conservés avant la première ligne d'arrivée et après la dernière. À 1000 images par seconde, 300 pixels font 0,3 s.</value></data>
   <data name="SettingsLineColour" xml:space="preserve"><value>Couleur de la ligne d'_arrivée</value></data>
   <data name="SettingsShowSplits" xml:space="preserve"><value>Ligne au dernier temps de _passage</value></data>

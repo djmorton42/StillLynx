@@ -169,6 +169,35 @@ public class FinishImageRendererTests
         Assert.True(result.GetPixel(layout.ImageLeft + 1040 - layout.CropLeft + 1, y).Red > 150, "no split outline");
     }
 
+    [Fact]
+    public void Long_gaps_between_finishes_are_cut_when_asked()
+    {
+        var options = new RenderOptions(true, 300) { CutGaps = true, GapMargin = 100 };
+
+        // 1000 and 1150 are close; 1150 and 1700 are 550 apart, more than 2 × 100 + the cut.
+        Assert.Equal([(700, 1250), (1600, 1999)], FinishImageRenderer.KeptRanges(2000, [1700, 1000, 1150], options));
+        Assert.Equal([(700, 1999)], FinishImageRenderer.KeptRanges(2000, [1700, 1000, 1150], options with { CutGaps = false }));
+        Assert.Equal([(0, 1999)], FinishImageRenderer.KeptRanges(2000, [1700, 1000], options with { CropToFinish = false }));
+    }
+
+    [Fact]
+    public void A_cut_image_keeps_both_finishes_and_drops_a_split_in_the_cut()
+    {
+        using var image = Image();
+        FinishMark[] marks = [new(400, "L1", false), new(1600, "L2", false), new(1000, "L3", false, MarkKind.Split)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 50) { CutGaps = true, GapMargin = 50 });
+
+        Assert.Equal(2, layout.Pieces.Count);
+        Assert.Equal(101 + FinishImageRenderer.CutWidth + 101, layout.CropWidth);
+        Assert.Null(layout.ColumnOf(1000));
+        using var result = SKBitmap.Decode(jpeg);
+        var y = layout.ImageTop + 150;
+        Assert.True(IsYellow(result.GetPixel(layout.ColumnOf(400)!.Value, y)), "first finish");
+        Assert.True(IsYellow(result.GetPixel(layout.ColumnOf(1600)!.Value, y)), "second finish");
+        Assert.Equal(2, layout.Labels.Count);
+    }
+
     [Theory]
     [InlineData(new[] { 1000, 1250 }, 300, 700, 1550)]
     [InlineData(new[] { 100 }, 300, 0, 400)]

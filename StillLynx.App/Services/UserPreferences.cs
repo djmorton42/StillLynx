@@ -31,6 +31,12 @@ public sealed class UserPreferences
     /// <summary>Pixels kept on each side of the finish lines when cropping.</summary>
     public int Margin { get; set; } = 300;
 
+    /// <summary>True: when cropping, long stretches between finish lines are cut out.</summary>
+    public bool CutGaps { get; set; }
+
+    /// <summary>Pixels kept on each side of a cut.</summary>
+    public int GapMargin { get; set; } = 150;
+
     /// <summary>The colour of the finish lines, as <c>#RRGGBB</c>.</summary>
     public string LineColour { get; set; } = Core.Render.RenderOptions.DefaultLineColour;
 

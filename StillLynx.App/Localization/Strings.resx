@@ -113,6 +113,10 @@
   <data name="SettingsFull" xml:space="preserve"><value>F_ull image</value></data>
   <data name="SettingsMargin" xml:space="preserve"><value>_Margin (pixels)</value></data>
   <data name="SettingsCropHelp" xml:space="preserve"><value>Crop keeps the image from the first finish line to the last, plus the margin on each side: passes before the first finisher and after the last are left out. Full image keeps the whole capture.</value></data>
+  <data name="SettingsCutGaps" xml:space="preserve"><value>Cut out long _gaps between finishes</value></data>
+  <data name="SettingsCutGapsHelp" xml:space="preserve"><value>Removes the stretch between two finish lines that are far apart, such as lapped skaters passing, and marks the cut with a zigzag. Split lines in a cut are not drawn.</value></data>
+  <data name="SettingsGapMargin" xml:space="preserve"><value>Gap ma_rgin (pixels)</value></data>
+  <data name="SettingsGapMarginHelp" xml:space="preserve"><value>Pixels kept next to the finish lines on each side of a cut.</value></data>
   <data name="SettingsMarginHelp" xml:space="preserve"><value>Pixels kept before the first finish line and after the last. At 1000 frames a second, 300 pixels is 0.3 s.</value></data>
   <data name="SettingsLineColour" xml:space="preserve"><value>_Finish line colour</value></data>
   <data name="SettingsShowSplits" xml:space="preserve"><value>Line at the last _split</value></data>

@@ -33,6 +33,15 @@ public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, s
     /// <summary>True: the split lines are dashed. False: solid.</summary>
     public bool SplitDashed { get; init; }
 
+    /// <summary>
+    /// True, with <see cref="CropToFinish"/>: a stretch between two finish lines more than 2 × <see cref="GapMargin"/> apart is cut out.
+    /// Reason: lapped skaters' passes between the finishes.
+    /// </summary>
+    public bool CutGaps { get; init; }
+
+    /// <summary>Pixels kept on each side of a cut, next to the finish lines around it.</summary>
+    public int GapMargin { get; init; } = 150;
+
     public const string DefaultLineColour = "#FFE000";
     public const string DefaultSplitColour = "#00E5FF";
 
@@ -48,11 +57,20 @@ public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, s
 
 /// <summary>Where the renderer put things, in the pixels of the result. For tests.</summary>
 /// <param name="CropLeft">The first column of the source image that is in the result.</param>
-/// <param name="CropWidth">How many columns of the source image are in the result.</param>
+/// <param name="CropWidth">How many columns of the result the image takes, cuts included.</param>
 /// <param name="ImageLeft">The column of the result where the source image starts.</param>
 /// <param name="ImageTop">The row of the result where the source image starts (under the header).</param>
 /// <param name="Labels">The box of each label, in mark order.</param>
-public sealed record RenderLayout(int CropLeft, int CropWidth, int ImageLeft, int ImageTop, int Width, int Height, IReadOnlyList<SKRectI> Labels);
+/// <param name="Pieces">The stretches of the source image that are kept, left to right, with the column of the result where each starts.</param>
+public sealed record RenderLayout(int CropLeft, int CropWidth, int ImageLeft, int ImageTop, int Width, int Height, IReadOnlyList<SKRectI> Labels,
+    IReadOnlyList<ImagePiece> Pieces)
+{
+    /// <summary>The column of the result that shows column <paramref name="x"/> of the source image, or null if it was cut out.</summary>
+    public int? ColumnOf(int x) => Pieces.FirstOrDefault(piece => x >= piece.SourceLeft && x <= piece.SourceRight) is { } piece ? piece.Left + x - piece.SourceLeft : null;
+}
+
+/// <summary>A stretch of the source image in the result: source columns <paramref name="SourceLeft"/> to <paramref name="SourceRight"/>, from result column <paramref name="Left"/>.</summary>
+public sealed record ImagePiece(int SourceLeft, int SourceRight, int Left);
 
 /// <summary>
 /// Draws the finish lines on an exported FinishLynx image, with SkiaSharp:
@@ -91,8 +109,9 @@ public static class FinishImageRenderer
 
         // The crop is around the finishes only. Reason: a split far from the finish must not widen the image.
         var finishes = marks.Where(mark => mark.Kind == MarkKind.Finish).Select(mark => mark.X).ToList();
-        var (cropLeft, cropRight) = CropRange(image.Width, finishes.Count > 0 ? finishes : marks.Select(mark => mark.X), options);
-        var cropWidth = cropRight - cropLeft + 1;
+        var ranges = KeptRanges(image.Width, finishes.Count > 0 ? finishes : marks.Select(mark => mark.X), options);
+        var cropLeft = ranges[0].Left;
+        var cropWidth = ranges.Sum(range => range.Right - range.Left + 1) + (ranges.Count - 1) * CutWidth;
 
         var headerWidth = header.Count == 0 ? 0 : (int)Math.Ceiling(header.Max(line => headerFont.MeasureText(line))) + 2 * Padding;
         var width = Math.Max(cropWidth, headerWidth);
@@ -115,15 +134,30 @@ public static class FinishImageRenderer
             canvas.DrawText(header[i], Padding, Padding + i * headerLineHeight + HeaderFontSize, SKTextAlign.Left, headerFont, textPaint);
         }
 
-        canvas.DrawBitmap(image, new SKRect(cropLeft, 0, cropRight + 1, image.Height), new SKRect(imageLeft, headerHeight, imageLeft + cropWidth, headerHeight + image.Height));
+        var pieces = new List<ImagePiece>();
+        var pieceLeft = imageLeft;
+        foreach (var (left, right) in ranges)
+        {
+            if (pieces.Count > 0)
+            {
+                DrawCut(canvas, pieceLeft, headerHeight, headerHeight + image.Height);
+                pieceLeft += CutWidth;
+            }
+
+            canvas.DrawBitmap(image, new SKRect(left, 0, right + 1, image.Height), new SKRect(pieceLeft, headerHeight, pieceLeft + right - left + 1, headerHeight + image.Height));
+            pieces.Add(new ImagePiece(left, right, pieceLeft));
+            pieceLeft += right - left + 1;
+        }
+
+        int? ColumnOf(int x) => pieces.FirstOrDefault(piece => x >= piece.SourceLeft && x <= piece.SourceRight) is { } piece ? piece.Left + x - piece.SourceLeft : null;
 
         var finishColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
         var splitColour = RenderOptions.ParseColour(options.SplitColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultSplitColour)!.Value;
         SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : finishColour;
 
-        // Marks outside the crop (a split far from the finish) are not drawn.
-        var shown = marks.Where(mark => mark.X >= cropLeft && mark.X <= cropRight).ToList();
-        var columns = shown.Select(mark => imageLeft + mark.X - cropLeft).ToList();
+        // Marks outside the kept stretches (a split far from the finish, or in a cut) are not drawn.
+        var shown = marks.Where(mark => ColumnOf(mark.X) is not null).ToList();
+        var columns = shown.Select(mark => ColumnOf(mark.X)!.Value).ToList();
 
         // Splits first, so a finish line on the same column is on top.
         foreach (var i in Enumerable.Range(0, shown.Count).OrderBy(i => shown[i].Kind == MarkKind.Finish))
@@ -177,7 +211,57 @@ public static class FinishImageRenderer
         using var pixels = snapshot.PeekPixels() ?? throw new InvalidOperationException("The rendered image has no pixels in memory.");
         using var data = pixels.Encode(new SKJpegEncoderOptions(JpegQuality, SKJpegEncoderDownsample.Downsample444, SKJpegEncoderAlphaOption.Ignore))
                          ?? throw new InvalidOperationException("SkiaSharp could not encode the JPEG.");
-        return (data.ToArray(), new RenderLayout(cropLeft, cropWidth, imageLeft, headerHeight, width, height, labels));
+        return (data.ToArray(), new RenderLayout(cropLeft, cropWidth, imageLeft, headerHeight, width, height, labels, pieces));
+    }
+
+    /// <summary>The width of the mark where a stretch was cut out.</summary>
+    public const int CutWidth = 12;
+
+    /// <summary>
+    /// The stretches of the image to keep, left to right. One, from <see cref="CropRange"/>, unless <see cref="RenderOptions.CutGaps"/> is on:
+    /// then each gap between two finish columns wider than 2 × <see cref="RenderOptions.GapMargin"/> + <see cref="CutWidth"/> is cut,
+    /// keeping the gap margin next to each of the two finishes. The outer edges keep <see cref="RenderOptions.Margin"/>.
+    /// </summary>
+    internal static IReadOnlyList<(int Left, int Right)> KeptRanges(int imageWidth, IEnumerable<int> columns, RenderOptions options)
+    {
+        var list = columns.Order().ToList();
+        var (left, right) = CropRange(imageWidth, list, options);
+        if (!options.CropToFinish || !options.CutGaps || list.Count < 2)
+        {
+            return [(left, right)];
+        }
+
+        var gapMargin = Math.Max(0, options.GapMargin);
+        var ranges = new List<(int Left, int Right)>();
+        var start = left;
+        for (var i = 1; i < list.Count; i++)
+        {
+            if (list[i] - list[i - 1] > 2 * gapMargin + CutWidth)
+            {
+                ranges.Add((start, list[i - 1] + gapMargin));
+                start = list[i] - gapMargin;
+            }
+        }
+
+        ranges.Add((start, right));
+        return ranges;
+    }
+
+    /// <summary>The mark where a stretch was cut out: a dark band with a light zigzag down it.</summary>
+    private static void DrawCut(SKCanvas canvas, int left, int top, int bottom)
+    {
+        using var band = new SKPaint { Color = BandColour, IsAntialias = false };
+        canvas.DrawRect(new SKRect(left, top, left + CutWidth, bottom), band);
+        using var zigzag = new SKPaint { Color = new SKColor(0xD0, 0xD8, 0xE0), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f };
+        using var path = new SKPath();
+        path.MoveTo(left + 3, top);
+        for (var y = top; y < bottom; y += 8)
+        {
+            path.LineTo(left + CutWidth - 3, y + 4);
+            path.LineTo(left + 3, y + 8);
+        }
+
+        canvas.DrawPath(path, zigzag);
     }
 
     /// <summary>

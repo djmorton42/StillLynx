@@ -31,6 +31,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             await LynxRemoteClient.ConnectAsync(host, port, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), cancellationToken));
         PortText = preferences.LynxPort.ToString(CultureInfo.InvariantCulture);
         MarginText = preferences.Margin.ToString(CultureInfo.InvariantCulture);
+        GapMarginText = preferences.GapMargin.ToString(CultureInfo.InvariantCulture);
         FinishColour = new ColourChoice(localizer, () => _preferences.LineColour, value => Set(value, _preferences.LineColour, v => _preferences.LineColour = v, property: null));
         SplitColour = new ColourChoice(localizer, () => _preferences.SplitColour, value => Set(value, _preferences.SplitColour, v => _preferences.SplitColour = v, property: null));
     }
@@ -88,6 +89,38 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? MarginError { get; private set; }
+
+    [ObservableProperty]
+    public partial string GapMarginText { get; set; }
+
+    [ObservableProperty]
+    public partial string? GapMarginError { get; private set; }
+
+    partial void OnGapMarginTextChanged(string value)
+    {
+        if (int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var margin) && margin is >= 0 and <= 10000)
+        {
+            GapMarginError = null;
+            Set(margin, _preferences.GapMargin, v => _preferences.GapMargin = v, property: null);
+        }
+        else
+        {
+            GapMarginError = L["MarginInvalid"];
+        }
+    }
+
+    public bool CutGaps
+    {
+        get => _preferences.CutGaps;
+        set
+        {
+            Set(value, _preferences.CutGaps, v => _preferences.CutGaps = v);
+            OnPropertyChanged(nameof(CutGapsActive));
+        }
+    }
+
+    /// <summary>True when gaps are cut: cropping is on and so is cutting. The gap margin can be changed only then.</summary>
+    public bool CutGapsActive => CropToFinish && CutGaps;
 
     partial void OnMarginTextChanged(string value)
     {
@@ -196,6 +229,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Set(value, _preferences.CropToFinish, v => _preferences.CropToFinish = v);
             OnPropertyChanged(nameof(FullImage));
+            OnPropertyChanged(nameof(CutGapsActive));
         }
     }
 

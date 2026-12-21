@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The two platforms the app runs on. Windows is where it runs beside FinishLynx.
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build
+      - name: Test
+        run: dotnet test --no-build
+      - name: Build the packages
+        shell: bash
+        run: SKIP_TESTS=1 ./build.sh
+      - name: Start the app from the Windows package
+        # The tests do not use the single exe. A missing library or resource in it shows only when it starts.
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist/StillLynx-*-windows-x64.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath dist/unzipped
+          $exe = Get-ChildItem dist/unzipped -Recurse -Filter StillLynx.exe | Select-Object -First 1
+          $app = Start-Process $exe.FullName -PassThru
+          if ($app.WaitForExit(20000)) { throw "StillLynx.exe stopped with exit code $($app.ExitCode)." }
+          $app.Refresh()
+          if ($app.MainWindowHandle -eq 0) { throw "StillLynx.exe shows no window." }
+          Write-Host "Window title: $($app.MainWindowTitle)"
+          $app.Kill()

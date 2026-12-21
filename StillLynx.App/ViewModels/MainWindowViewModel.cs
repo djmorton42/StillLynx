@@ -415,6 +415,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 SplitOutline = Preferences.SplitOutline,
                 FinishDashed = Preferences.FinishDashed,
                 SplitDashed = Preferences.SplitDashed,
+                CutGaps = Preferences.CutGaps,
+                GapMargin = Preferences.GapMargin,
             })
         {
             LogFolder = Preferences.WriteLog ? LogFolder : null,

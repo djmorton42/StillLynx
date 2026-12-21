@@ -120,6 +120,19 @@
                         </Grid>
                         <TextBlock Classes="fieldError" Text="{Binding MarginError}" Margin="258,0,0,0"
                                    IsVisible="{Binding MarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Spacing="4" Margin="258,0,0,0" IsEnabled="{Binding CropToFinish}">
+                            <CheckBox IsChecked="{Binding CutGaps}">
+                                <AccessText Text="{Binding L[SettingsCutGaps]}" />
+                            </CheckBox>
+                            <TextBlock Classes="help" Text="{Binding L[SettingsCutGapsHelp]}" Margin="28,-4,0,0" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="250,90,*" ColumnSpacing="8" IsEnabled="{Binding CutGapsActive}">
+                            <Label Content="{Binding L[SettingsGapMargin]}" Target="GapMarginBox" />
+                            <TextBox Grid.Column="1" Name="GapMarginBox" Text="{Binding GapMarginText}" />
+                            <TextBlock Grid.Column="2" Classes="help" VerticalAlignment="Center" Text="{Binding L[SettingsGapMarginHelp]}" />
+                        </Grid>
+                        <TextBlock Classes="fieldError" Text="{Binding GapMarginError}" Margin="258,0,0,0"
+                                   IsVisible="{Binding GapMarginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <Grid ColumnDefinitions="250,*" ColumnSpacing="8">
                             <Label Content="{Binding L[SettingsLineColour]}" Target="LineColourBox" VerticalAlignment="Top" Margin="0,4,0,0" />
                             <StackPanel Grid.Column="1" Spacing="4" DataContext="{Binding FinishColour}" x:DataType="vm:ColourChoice">
