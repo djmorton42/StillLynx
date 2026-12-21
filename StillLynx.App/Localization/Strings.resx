@@ -125,7 +125,7 @@
   <data name="SettingsSplitColour" xml:space="preserve"><value>Split line colour</value></data>
   <data name="SettingsLabels" xml:space="preserve"><value>Labels</value></data>
   <data name="SettingsTabLynx" xml:space="preserve"><value>FinishLynx</value></data>
-  <data name="SettingsLabelsHelp" xml:space="preserve"><value>The text on each line. A field in braces, such as {lane}, is replaced by the skater's value; other text stays as typed.</value></data>
+  <data name="SettingsLabelsHelp" xml:space="preserve"><value>The text on each line. A field in braces, such as {lane}, is replaced by the skater's value; other text stays as typed. Leave a label empty to draw its lines without labels.</value></data>
   <data name="SettingsFinishLabel" xml:space="preserve"><value>Fi_nish label</value></data>
   <data name="SettingsSplitLabel" xml:space="preserve"><value>Sp_lit label</value></data>
   <data name="SettingsInsertField" xml:space="preserve"><value>Insert field</value></data>

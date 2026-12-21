@@ -125,7 +125,7 @@
   <data name="SettingsSplitColour" xml:space="preserve"><value>Couleur de la ligne de passage</value></data>
   <data name="SettingsLabels" xml:space="preserve"><value>Étiquettes</value></data>
   <data name="SettingsTabLynx" xml:space="preserve"><value>FinishLynx</value></data>
-  <data name="SettingsLabelsHelp" xml:space="preserve"><value>Le texte sur chaque ligne. Un champ entre accolades, comme {lane}, est remplacé par la valeur du patineur. Le reste du texte reste tel quel.</value></data>
+  <data name="SettingsLabelsHelp" xml:space="preserve"><value>Le texte sur chaque ligne. Un champ entre accolades, comme {lane}, est remplacé par la valeur du patineur. Le reste du texte reste tel quel. Laissez une étiquette vide pour tracer ses lignes sans étiquette.</value></data>
   <data name="SettingsFinishLabel" xml:space="preserve"><value>Étiquette d'a_rrivée</value></data>
   <data name="SettingsSplitLabel" xml:space="preserve"><value>Étiquette de pa_ssage</value></data>
   <data name="SettingsInsertField" xml:space="preserve"><value>Insérer un champ</value></data>

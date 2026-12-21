@@ -203,7 +203,8 @@ public static class FinishImageRenderer
         var boxes = new SKRectI[shown.Count];
         foreach (var kind in new[] { MarkKind.Finish, MarkKind.Split })
         {
-            var indexes = Enumerable.Range(0, shown.Count).Where(i => shown[i].Kind == kind).ToList();
+            // A mark with an empty label (an empty label template) gets no box. Reason: an empty box shows as a small coloured oval.
+            var indexes = Enumerable.Range(0, shown.Count).Where(i => shown[i].Kind == kind && HasLabel(shown[i])).ToList();
             var placed = PlaceLabels(
                 [.. indexes.Select(i => (columns[i], (int)Math.Ceiling(labelFont.MeasureText(shown[i].Label)) + 2 * LabelPadding))],
                 imageLeft, imageLeft + cropWidth, 0, rowHeight);
@@ -218,12 +219,12 @@ public static class FinishImageRenderer
         }
 
         using var boxPaint = new SKPaint { Color = LabelBoxColour, IsAntialias = true };
-        for (var i = 0; i < shown.Count; i++)
+        foreach (var i in Enumerable.Range(0, shown.Count).Where(i => HasLabel(shown[i])))
         {
             DrawLeader(canvas, boxes[i], columns[i], ColourOf(shown[i]));
         }
 
-        for (var i = 0; i < shown.Count; i++)
+        foreach (var i in Enumerable.Range(0, shown.Count).Where(i => HasLabel(shown[i])))
         {
             var box = boxes[i];
             canvas.DrawRoundRect(new SKRect(box.Left, box.Top, box.Right, box.Bottom), 3, 3, boxPaint);
@@ -248,6 +249,8 @@ public static class FinishImageRenderer
                          ?? throw new InvalidOperationException("SkiaSharp could not encode the JPEG.");
         return (data.ToArray(), new RenderLayout(cropLeft, cropWidth, imageLeft, headerHeight, width, height, labels, pieces));
     }
+
+    private static bool HasLabel(FinishMark mark) => !string.IsNullOrWhiteSpace(mark.Label);
 
     /// <summary>The width of the mark where a stretch was cut out.</summary>
     public const int CutWidth = 12;

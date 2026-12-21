@@ -274,6 +274,24 @@ public class FinishImageRendererTests
     }
 
     [Fact]
+    public void A_mark_with_an_empty_label_has_its_line_but_no_label_box()
+    {
+        using var image = Image();
+        image.Erase(new SKColor(0xC0, 0xC0, 0xC0));
+        FinishMark[] marks = [new(1000, "L4", false), new(1040, "", false, MarkKind.Split)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, [], [], new RenderOptions(true, 100, SplitColour: "#00FF00"));
+
+        Assert.True(layout.Labels[1].IsEmpty);
+        using var result = SKBitmap.Decode(jpeg);
+        var x = layout.ColumnOf(1040)!.Value;
+        var bottom = layout.ImageTop + image.Height - 12;
+        // The split line runs to the bottom; right of it is the plain image, not a box.
+        Assert.True(result.GetPixel(x, bottom).Green > 200, "split line");
+        Assert.All(Enumerable.Range(x + 3, 20), column => Assert.True(Math.Abs(result.GetPixel(column, bottom).Green - 0xC0) < 30, $"column {column}"));
+    }
+
+    [Fact]
     public void A_label_near_the_right_edge_goes_left_of_its_line()
     {
         var box = Assert.Single(FinishImageRenderer.PlaceLabels([(990, 90)], left: 0, right: 1000, top: 0, rowHeight: 20));
