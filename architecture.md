@@ -54,7 +54,7 @@ If 1, 2 or 3 fails, stop and rethink.
 
 The app was built before the checks. It assumes:
 
-- Check 1 (2026-12-19, no copy): still to confirm that `EventOpen` opens an unquoted path with spaces and parentheses (`File=C:\...\M 1000 Semi 38D (38D-1-1).evn;`). The protocol splits on `;`, so spaces should be fine; quotes were the problem.
+- Check 1 answered (2026-12-21): `EventOpen` opens an unquoted full path with spaces and parentheses (`File=C:\...\M 1000 Semi 38D (38D-1-1).evn;` replied `Ok`). A file name alone (`File=M 1000 Semi 38D (38D-1-1).evn;`) replied `Error`: FinishLynx does not look in its events folder for it, unlike `ImageExport`. That was tried on branch `event-name-only` and dropped.
 - Check 1: `EventOpen` accepts an absolute path without quotes. First result on equipment (2026-12-17): `EventOpen` with the path in double quotes (`File="C:\...\M 1000 Semi 38D (38D-1-1).evn";`) made FinishLynx show "error opening file", probably because it reads the quotes as part of the name. Since then, only a value with `;` is quoted, and the copy of the event and its images is named after the race (`38D.evn`, `38D.i01`, …), so the path has no spaces or parentheses unless the temporary folder has them. Still to confirm: that the unquoted absolute path opens, and that FinishLynx finds the renamed images (the `.evn` is binary and has no image file names in plain text).
 - Second result on equipment (2026-12-17): the copy opened, then the export stopped with `Unknown` to `Command=ImageDraw;Window=1;Zoom=100%;`. Each `ImageDraw` form (`Zoom=100%`, `Window=1;Zoom=200%`, `Zoom=Reduce`, `HashTime=…`, `Window=1;HashTime=…`) replied `Ok` when sent alone from the Command box, one connection each. Suspected cause: a late or second reply to an earlier command on the export's one connection (for example the camera count's `ImageGetInfo` for a window that does not exist), read as the reply to `ImageDraw`. Since then the client takes only a reply after the echo of its own command, and each export writes `remote-control.log` (every command and the raw data received) to its folder. To confirm with the log.
 - Third result on equipment (2026-12-17, `remote-control.log` of race 1A):
@@ -135,7 +135,7 @@ The export id is `<race>-<yyyyMMdd-HHmmss>`, with `-2`, `-3`, … if that log al
 
 1. **Read the `.lif`** once (`LifFile.Parse`), opened read-only with `FileShare.ReadWrite | FileShare.Delete` (FinishLynx can have it open); retry twice after 1 s. The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. A missing `.evn` stops the export here.
 2. **Connect** to the render FinishLynx (5 s timeout).
-3. **EventOpen** the `.evn` by its path as FinishLynx sees it: the path itself, or with FinishLynx on another computer, the events folder on that computer + the file name. Not quoted, though the name has spaces and parentheses (see check 1).
+3. **EventOpen** the `.evn` by its path as FinishLynx sees it: the path itself, or with FinishLynx on another computer, the events folder on that computer + the file name. Not quoted, though the name has spaces and parentheses: confirmed on equipment (see check 1). A file name alone replies `Error`.
 4. **Find the windows**: `ImageGetInfo` for window 1, 2, … until it does not reply `Ok`, at most 9. None: stop ("The event has no image").
 5. **For each window w:**
    1. `ImageDraw;Window=w;Zoom=100%;` then `ImageGetInfo;Window=w;Options=;` → width, height, orientation, rate, first and last time.
