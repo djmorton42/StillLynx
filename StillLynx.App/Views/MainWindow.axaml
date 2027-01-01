@@ -209,7 +209,7 @@
                                     <DataGridTemplateColumn.Header><TextBlock x:DataType="vm:MainWindowViewModel" Text="{Binding L[ColEventFile]}" /></DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:RaceRow">
-                                            <TextBlock Classes="eventFile" Classes.missing="{Binding !HasEventFile}" Text="{Binding EventFileText}"
+                                            <TextBlock Classes="eventFile" Classes.missing="{Binding HasFileProblem}" Text="{Binding EventFileText}"
                                                        VerticalAlignment="Center" Margin="12,0" ToolTip.Tip="{Binding EventFile.Path}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -251,6 +251,10 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Binding="{Binding Place}" Width="80" x:DataType="vm:ResultRow">
                                         <DataGridTextColumn.Header><TextBlock x:DataType="vm:MainWindowViewModel" Text="{Binding L[ColPlace]}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                    <!-- Shown for a merged race only: the race each skater is in. -->
+                                    <DataGridTextColumn Binding="{Binding Race}" Width="80" x:DataType="vm:ResultRow" IsVisible="False">
+                                        <DataGridTextColumn.Header><TextBlock x:DataType="vm:MainWindowViewModel" Text="{Binding L[ColRace]}" /></DataGridTextColumn.Header>
                                     </DataGridTextColumn>
                                     <DataGridTextColumn Binding="{Binding Lane}" Width="80" x:DataType="vm:ResultRow">
                                         <DataGridTextColumn.Header><TextBlock x:DataType="vm:MainWindowViewModel" Text="{Binding L[ColLane]}" /></DataGridTextColumn.Header>

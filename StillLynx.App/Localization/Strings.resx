@@ -27,6 +27,7 @@
   <data name="EventFileFound" xml:space="preserve"><value>Found</value></data>
   <data name="EventFileNotFound" xml:space="preserve"><value>Not found</value></data>
   <data name="EventFileSeveral" xml:space="preserve"><value>More than one</value></data>
+  <data name="RaceWithoutLif" xml:space="preserve"><value>No .lif for {0}</value></data>
   <data name="ResultsHeader" xml:space="preserve"><value>Race</value></data>
   <data name="TabResults" xml:space="preserve"><value>Results</value></data>
   <data name="TabImages" xml:space="preserve"><value>Images</value></data>
@@ -64,6 +65,8 @@
   <data name="NoteNotInImage" xml:space="preserve"><value>Camera {0} does not show {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>On camera {0}, the line of {1} is approximate (capture gap, dashed line).</value></data>
   <data name="NoteNoFinishers" xml:space="preserve"><value>The race has no times, so the images have no lines.</value></data>
+  <data name="NoteRaceMissing" xml:space="preserve"><value>Race {0} has no .lif file, so its skaters have no line.</value></data>
+  <data name="NoteRacesUnknown" xml:space="preserve"><value>{0} is a merged race, but Lynx.evt in the events folder does not have it, so the image does not show who is in which race.</value></data>
   <data name="ErrorReadResults" xml:space="preserve"><value>Could not read the race files.</value></data>
   <data name="ErrorConnect" xml:space="preserve"><value>Could not connect to FinishLynx at {0}.</value></data>
   <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx did not open the event.</value></data>
@@ -84,6 +87,7 @@
   <data name="ImageExported" xml:space="preserve"><value>Exported {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>No time</value></data>
   <data name="ImageNotInImage" xml:space="preserve"><value>{0} not in the image</value></data>
+  <data name="ImageNoResults" xml:space="preserve"><value>{0} without results</value></data>
   <data name="ImageLegendFinish" xml:space="preserve"><value>Finish</value></data>
   <data name="ImageLegendSplit" xml:space="preserve"><value>Last split</value></data>
   <data name="ImageApproximate" xml:space="preserve"><value>{0} approximate (dotted)</value></data>

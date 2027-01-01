@@ -112,7 +112,7 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 
 ## Race list
 
-- One row per `.lif` file in the results folder (not in subfolders), in race number order (`LifFile.InRaceOrder`). `LifFolderScanner` polls every 2 s and reads a file only when it has settled. Reason: the folder can be on a network drive, and FinishLynx writes the file while scoring.
+- One row per `.lif` file in the results folder (not in subfolders; a merged race is one row, see "Merged races"), in race number order (`LifFile.InRaceOrder`). `LifFolderScanner` polls every 2 s and reads a file only when it has settled. Reason: the folder can be on a network drive, and FinishLynx writes the file while scoring.
 - Columns: race number, event name, finishers (results with a time), changed (file write time, local clock with seconds), event file (found / not found / more than one), last export (time, or empty).
 - Last export is the write time of the first camera's image (`<race>-cam1.jpg`) in the output folder. Reason: it survives a restart of the app.
 - The event file of a race: in the events folder, the `.evn` whose name ends with `(<race>-<round>-<heat>).evn`, with race, round and heat from the `.lif` first line. Compare race numbers with `RaceNumber` rules and round and heat as numbers (`1` = `01`). Reason: the title before the parentheses can change.
@@ -124,6 +124,22 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 - F5 / File > Refresh reads the folders again.
 - **Auto-export** (switch beside Refresh; green while on; off at each start): after each scan, exports one at a time, oldest change first, each race with one event file and a finisher whose settled `.lif` is newer than its first image (or has no image). This also catches up on races that changed while it was off. A settled file is one unchanged for 2 s; a file written again with the same contents is no change. A failed automatic export is tried again only when the `.lif` changes. An automatic export does not change the selected race or tab. Reason for off at start: each export opens a race in the render FinishLynx, so the operator turns it on only when nobody uses that copy.
 
+## Merged races
+
+GcpvLynx can merge a race with one skater into the race before it, so FinishLynx times 10C and 10D as one event, `10CD`. After the race it unmerges `10CD-1-01.lif` into `10C-1-01.lif` and `10D-1-01.lif` (the merged file becomes `.lif.bak`), with the lanes and places of each race. FinishLynx still has only `(10CD-1-1).evn`, so neither file has an event of its own. Without the rules below, 10C and 10D showed "Not found" and auto-export left them out without a message.
+
+- **Which events there are**: the `.evn` names (`EventRaces.Match`), not `Lynx.evt`. Reason: `Lynx.evt` is written again during a meet and loses races already skated (in the samples, `current_backup_day1` has 103 events and a `Lynx.evt` with 16 races). A `.evn` name has the merged race number, and the file stays.
+- A merged race number is a number and two or more letters in order (`10CD`, `15ABC`; not `12SF`).
+- When a `.lif` has no event of its own and a merged event (same round and heat) has its race, the files of all races of that event are **one row and one export**, named after the event: race `10CD`, `10CD-cam1.jpg`. If each race has its own event, they stay apart: they were skated apart.
+- If the merged `.lif` is there (not unmerged, or scored again after the unmerge), it has the results, unless the files of all the races are there and one is newer.
+- **Who is in which race**: the files of the races tell it. For a merged `.lif` without them, `Lynx.evt` in the events folder does: GcpvLynx adds each lone skater after the others, so the last skater of `10CD` is the one of 10D. Skaters are matched by FinishLynx ID, not by lane: an unmerge gives the lone skater the lane of their own race, so both races can have a lane 1. If neither tells it, the image is made without the distinction and the message bar says so. It is not guessed.
+- A race of the event without a `.lif`: the Event file column says "No .lif for 10D" in red, auto-export waits, and an export by hand notes it in the footer and the message bar. Reason: an image without one of the skaters is wrong.
+- Two merged events with the same race (`15AB` and `15ABC`): "More than one", as for two events of one race.
+- On the image: the header has `10C + 10D`; the finish lines and label borders of the first race have the finish colour, those of the second race magenta (then orange and green, for more races); their labels start with the race (`10D  L1  3:14.746`), also in the footer; the legend has an entry for each race. A colour that looks like the operator's finish or split colour is used last. Split lines keep the split colour; the label tells the race. Reason for both colour and text: the image must be clear in black and white too.
+- The Results tab has a Race column for a merged race.
+- With GcpvLynx's Auto unmerge on, auto-export can export a merged race twice: from `10CD-1-01.lif`, then from the unmerged files. The second replaces the first; the lone skater's lane is then the lane of their own race.
+- Not seen yet: the `.evn` of a merged race on equipment. The name `(10CD-1-1).evn` follows from the other events and from `10CD-1-01.lif`.
+
 ## Export steps
 
 `StillLynx.Core/Export/FinishImageExport.cs`. One export at a time. It runs in the background; the message bar shows each step ("Reading the results of 38D…", "Opening the event in FinishLynx…", "Camera 2 of 2…").
@@ -132,7 +148,7 @@ No copy of the race is made: FinishLynx opens the `.evn` in the events folder. R
 
 The export id is `<race>-<yyyyMMdd-HHmmss>`, with `-2`, `-3`, … if that log already exists. It names the log and the images FinishLynx exports.
 
-1. **Read the `.lif`** once (`LifFile.Parse`), opened read-only with `FileShare.ReadWrite | FileShare.Delete` (FinishLynx can have it open); retry twice after 1 s. The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. A missing `.evn` stops the export here.
+1. **Read the `.lif`** (each `.lif` of a merged race) once (`LifFile.Parse`), opened read-only with `FileShare.ReadWrite | FileShare.Delete` (FinishLynx can have it open); retry twice after 1 s. The marks are the results with a time (`LifResult.TimeValue` not null). Results without a time (DNF, DQ) get no line and are listed in the footer. A missing `.evn` stops the export here.
 2. **Connect** to the render FinishLynx (5 s timeout).
 3. **EventOpen** the `.evn` by its full path. Not quoted, though the name has spaces and parentheses: confirmed on equipment (see check 1). A file name alone replies `Error`.
 4. **Find the windows**: `ImageGetInfo` for window 1, 2, … until it does not reply `Ok`, at most 9. None: stop ("The event has no image").
@@ -184,6 +200,7 @@ Errors stop the export and name the step: "Could not connect to FinishLynx at 12
 
 - `.lif` reading and the scanner: copied with their tests.
 - Event file matching: spaces and parentheses in names, zero-padded and not, none, two.
+- Merged races: unmerged, still merged, scored again, a file missing, two merged events, `Lynx.evt` without the race.
 - `LynxRemoteClient` with a fake server (`TcpListener` that echoes and replies from a script): echo and reply in one packet and in many small packets, `Error`, no reply (timeout), connection closed.
 - Export steps with a fake client and file system: the commands and their order, window count, times outside the image, capture gaps, the paths as FinishLynx sees them, cleanup that skips locked folders.
 - Renderer: lines at the right columns (read the pixels back), crop limits, labels that do not overlap.

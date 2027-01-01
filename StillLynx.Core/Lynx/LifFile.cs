@@ -20,6 +20,20 @@ public sealed record LifRace(string FileName, string RaceNumber, string EventNam
 
     /// <summary>The write time of the file when it was read, or null if it is not known.</summary>
     public DateTime? WriteTimeUtc { get; init; }
+
+    /// <summary>
+    /// The races of a merged race (<c>10C</c> and <c>10D</c> for <c>10CD</c>), when it is known which skater is in which: <see cref="LifResult.Race"/>.
+    /// Empty for other races. See <see cref="MergedRace"/>.
+    /// </summary>
+    public IReadOnlyList<string> Parts { get; init; } = [];
+
+    /// <summary>Equal races have equal results and parts. Reason: a record compares lists by reference, and a merged race is put together again at each scan.</summary>
+    public bool Equals(LifRace? other) =>
+        other is not null && FileName == other.FileName && RaceNumber == other.RaceNumber && EventName == other.EventName
+        && Round == other.Round && Heat == other.Heat && WriteTimeUtc == other.WriteTimeUtc
+        && Parts.SequenceEqual(other.Parts) && Results.SequenceEqual(other.Results);
+
+    public override int GetHashCode() => HashCode.Combine(FileName, RaceNumber, EventName, Round, Heat, WriteTimeUtc);
 }
 
 /// <summary>One line of results in a <c>.lif</c> file.</summary>
@@ -41,10 +55,13 @@ public sealed record LifResult(string Place, string Id, int? Lane, string LastNa
     /// <summary>The splits (field 11), in order: <c>15.933 (15.933),28.563 (12.630),…</c>. Empty if there are none.</summary>
     public IReadOnlyList<LifSplit> Splits { get; init; } = [];
 
+    /// <summary>The race of the skater in a merged race, for example <c>10D</c> in <c>10CD</c>. Empty if the race is not merged, or it is not known.</summary>
+    public string Race { get; init; } = "";
+
     /// <summary>Equal results have equal fields and equal splits. Reason: a record compares the split list by reference.</summary>
     public bool Equals(LifResult? other) =>
         other is not null && Place == other.Place && Id == other.Id && Lane == other.Lane && LastName == other.LastName && FirstName == other.FirstName
-        && Affiliation == other.Affiliation && Time == other.Time && Delta == other.Delta && Splits.SequenceEqual(other.Splits);
+        && Affiliation == other.Affiliation && Time == other.Time && Delta == other.Delta && Race == other.Race && Splits.SequenceEqual(other.Splits);
 
     public override int GetHashCode() => HashCode.Combine(Place, Id, Lane, LastName, FirstName, Affiliation, Time, Delta);
 
@@ -154,7 +171,7 @@ public static class LifFile
     internal static List<string> Lines(string text) => text.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).ToList();
 
     /// <summary>The fields of a CSV line. A field in double quotes can hold commas; two double quotes are one.</summary>
-    private static List<string> Fields(string line)
+    internal static List<string> Fields(string line)
     {
         var fields = new List<string>();
         var field = new StringBuilder();

@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using StillLynx.Core.Export;
+using StillLynx.Core.Lynx;
 using StillLynx.Core.Render;
 using StillLynx.Core.RemoteControl;
 using SkiaSharp;
@@ -56,11 +57,13 @@ public class FinishImageExportTests : IDisposable
     private ExportSettings Settings() =>
         new(Output, Results, new RenderOptions(CropToFinish: true, Margin: 100)) { ReadRetryDelay = TimeSpan.Zero, LogFolder = Logs };
 
+    private EventRace Race38D => new(new LifRace("38D-1-01.lif", "38D", "M 1000 Semi", []), new EventFileMatch(EventFileStatus.Found, EventPath), ["38D-1-01.lif"]);
+
     private static FinishImageExport Export(ILynxRemote lynx) =>
         new((_, _, _) => Task.FromResult(lynx), () => Now);
 
     private Task<ExportResult> Run(ILynxRemote lynx, ExportSettings? settings = null) =>
-        Export(lynx).RunAsync(LifPath, EventPath, "38D", settings ?? Settings(), cancellationToken: TestContext.Current.CancellationToken);
+        Export(lynx).RunAsync(Race38D, settings ?? Settings(), cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Lane 4's last split (2:47.650) is on camera 1; lane 1's (2:40.000) is on no camera.</summary>
     private const string Lif38DSplits =
@@ -110,6 +113,43 @@ public class FinishImageExportTests : IDisposable
         Assert.Equal([Path.Combine(Output, "38D-cam1.jpg"), Path.Combine(Output, "38D-cam2.jpg")], result.Files);
         Assert.All(result.Files, file => Assert.NotNull(SKBitmap.Decode(file)));
         Assert.Empty(Directory.EnumerateFiles(Output, "*.tmp"));
+    }
+
+    private async Task<(FakeLynx Lynx, ExportResult Result)> RunMerged(params string[] lifFiles)
+    {
+        var eventFile = Path.Combine(Events, "Final (10CD-1-1).evn");
+        File.WriteAllText(eventFile, "event");
+        var races = lifFiles.Select(file => LifFile.Parse(file, File.ReadAllText(Path.Combine(Results, file)))).ToList();
+        var source = Assert.Single(EventRaces.Match(races, [eventFile], () => "10CD,,,Final\r\n,12,1\r\n,16,2\r\n,44,3\r\n"));
+        var lynx = new FakeLynx(Results, [Camera2]);
+        return (lynx, await Export(lynx).RunAsync(source, Settings(), cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Camera 2 starts at 2:47.700: the skaters before it are listed by their labels.</summary>
+    [Fact]
+    public async Task The_files_of_an_unmerged_race_give_one_image_and_the_labels_of_the_second_race_have_its_number()
+    {
+        // Both races have a lane 1: an unmerge gives each skater the lane of their own race.
+        File.WriteAllText(Path.Combine(Results, "10C-1-01.lif"), "10C,1,1,Final\r\n1,16,2,A,A,,2:47.100\r\n2,12,1,B,B,,2:47.800\r\n");
+        File.WriteAllText(Path.Combine(Results, "10D-1-01.lif"), "10D,1,1,Final\r\n1,44,1,C,C,,2:47.200\r\n");
+
+        var (lynx, result) = await RunMerged("10C-1-01.lif", "10D-1-01.lif");
+
+        Assert.Equal([Path.Combine(Output, "10CD-cam1.jpg")], result.Files);
+        Assert.Single(lynx.Commands, command => command.StartsWith("Command=EventOpen;", StringComparison.Ordinal) && command.Contains("(10CD-1-1).evn", StringComparison.Ordinal));
+        Assert.Equal(["L2  2:47.100", "10D  L1  2:47.200"], result.Cameras[0].NotInImage);
+        Assert.Equal(1, result.Cameras[0].Drawn);
+    }
+
+    [Fact]
+    public async Task A_race_that_is_still_merged_has_the_number_of_the_second_race_on_its_label_too()
+    {
+        File.WriteAllText(Path.Combine(Results, "10CD-1-01.lif"), "10CD,1,1,Final\r\n1,16,2,A,A,,2:47.100\r\n2,44,3,C,C,,2:47.200\r\n3,12,1,B,B,,2:47.800\r\n");
+
+        var (_, result) = await RunMerged("10CD-1-01.lif");
+
+        Assert.Equal([Path.Combine(Output, "10CD-cam1.jpg")], result.Files);
+        Assert.Equal(["L2  2:47.100", "10D  L3  2:47.200"], result.Cameras[0].NotInImage);
     }
 
     [Fact]
@@ -256,7 +296,7 @@ public class FinishImageExportTests : IDisposable
         var export = new FinishImageExport((_, _, _) => throw new SocketException((int)SocketError.ConnectionRefused), () => Now);
 
         var e = await Assert.ThrowsAsync<ExportException>(() =>
-            export.RunAsync(LifPath, EventPath, "38D", Settings(), cancellationToken: TestContext.Current.CancellationToken));
+            export.RunAsync(Race38D, Settings(), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(ExportFailure.Connect, e.Failure);
     }
@@ -300,7 +340,7 @@ public class FinishImageExportTests : IDisposable
         File.WriteAllText(Path.Combine(Output, "38D-cam1.jpg"), "old");
 
         await new FinishImageExport((_, _, _) => Task.FromResult<ILynxRemote>(new FakeLynx(Results, [Camera1])), () => Now.AddMinutes(1))
-            .RunAsync(LifPath, EventPath, "38D", Settings(), cancellationToken: TestContext.Current.CancellationToken);
+            .RunAsync(Race38D, Settings(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(SKBitmap.Decode(Path.Combine(Output, "38D-cam1.jpg")));
     }
@@ -322,7 +362,7 @@ public class FinishImageExportTests : IDisposable
     {
         var steps = new List<ExportProgress>();
 
-        await Export(new FakeLynx(Results, [Camera1, Camera2])).RunAsync(LifPath, EventPath, "38D", Settings(), new SyncProgress(steps.Add), TestContext.Current.CancellationToken);
+        await Export(new FakeLynx(Results, [Camera1, Camera2])).RunAsync(Race38D, Settings(), new SyncProgress(steps.Add), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [

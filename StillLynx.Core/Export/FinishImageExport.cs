@@ -26,19 +26,22 @@ public sealed class FinishImageExport(
     public static Func<TimeSpan, RemoteLog, CancellationToken, Task<ILynxRemote>> Tcp(string host, int port) =>
         async (timeout, log, cancellationToken) => await LynxRemoteClient.ConnectAsync(host, port, timeout, TimeSpan.FromSeconds(30), cancellationToken, log).ConfigureAwait(false);
 
-    /// <param name="lifFile">The <c>.lif</c> of the race in the results folder.</param>
-    /// <param name="eventFile">The <c>.evn</c> of the race in the events folder. FinishLynx opens it where it is, by its full path: it runs on this computer.</param>
+    /// <param name="source">
+    /// The race: its <c>.lif</c> files, which the export reads again in the results folder (<see cref="ExportSettings.LynxOutputFolder"/>),
+    /// and its <c>.evn</c> in the events folder. FinishLynx opens the event where it is, by its full path: it runs on this computer.
+    /// </param>
     /// <exception cref="ExportException">A step failed.</exception>
-    public async Task<ExportResult> RunAsync(string lifFile, string eventFile, string raceNumber, ExportSettings settings,
-        IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
+    public async Task<ExportResult> RunAsync(EventRace source, ExportSettings settings, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
     {
+        var raceNumber = source.Race.RaceNumber;
+        var eventFile = source.EventFile.Path ?? throw new ArgumentException("The race has no event file.", nameof(source));
         var exportTime = _localNow();
         var exportId = ExportLogs.NewId(settings.LogFolder, raceNumber, exportTime);
         var log = new RemoteLog();
-        log.Note($"Export of race {raceNumber}: {lifFile}, {eventFile}");
+        log.Note($"Export of race {raceNumber}: {string.Join(", ", source.LifFiles.Select(file => Path.Combine(settings.LynxOutputFolder, file)))}, {eventFile}");
         try
         {
-            return await RunCoreAsync(exportId, lifFile, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
+            return await RunCoreAsync(exportId, source, eventFile, raceNumber, exportTime, settings, log, progress, cancellationToken).ConfigureAwait(false);
         }
         catch (ExportException e)
         {
@@ -65,28 +68,38 @@ public sealed class FinishImageExport(
         }
     }
 
-    private async Task<ExportResult> RunCoreAsync(string exportId, string lifFile, string eventFile, string raceNumber, DateTime exportTime,
+    private async Task<ExportResult> RunCoreAsync(string exportId, EventRace source, string eventFile, string raceNumber, DateTime exportTime,
         ExportSettings settings, RemoteLog log, IProgress<ExportProgress>? progress, CancellationToken cancellationToken)
     {
         // 1. The marks come from the .lif, read once. Reason: all lines then come from the same moment.
         progress?.Report(new ExportProgress(ExportStage.ReadingResults, raceNumber));
-        var race = await ReadRaceAsync(lifFile, settings.ReadRetryDelay, cancellationToken).ConfigureAwait(false);
+        var lifs = new List<LifRace>();
+        foreach (var file in source.LifFiles)
+        {
+            lifs.Add(await ReadRaceAsync(Path.Combine(settings.LynxOutputFolder, file), settings.ReadRetryDelay, cancellationToken).ConfigureAwait(false));
+        }
+
+        var race = MergedRace.Combine(raceNumber, lifs, source.RaceOfSkater);
         if (!File.Exists(eventFile))
         {
             throw new ExportException(ExportFailure.ReadResults, $"{eventFile} does not exist.");
         }
 
         // A finish line for each result with a time; a split line at each last split, if asked. A split not on an image is left out without a note.
+        // In a merged race, the skaters of each race after the first have its number in their label and a line in its colour.
+        int RaceIndex(LifResult result) => Math.Max(0, race.Parts.ToList().IndexOf(result.Race));
+        string WithRace(LifResult result, string label) => label.Length > 0 && RaceIndex(result) > 0 ? $"{result.Race}  {label}" : label;
         var marks = race.Finishers
-            .Select(result => (Time: result.TimeValue!.Value, Label: LabelTemplate.Format(settings.FinishLabel, result), Kind: MarkKind.Finish))
+            .Select(result => (Time: result.TimeValue!.Value, Label: WithRace(result, LabelTemplate.Format(settings.FinishLabel, result)), Kind: MarkKind.Finish, Race: RaceIndex(result)))
             .Concat(settings.ShowSplits
                 ? race.Finishers.Where(result => result.LastSplit is not null).Select(result =>
-                    (Time: result.LastSplit!.TimeValue!.Value, Label: LabelTemplate.Format(settings.SplitLabel, result, result.LastSplit), Kind: MarkKind.Split))
+                    (Time: result.LastSplit!.TimeValue!.Value, Label: WithRace(result, LabelTemplate.Format(settings.SplitLabel, result, result.LastSplit)), Kind: MarkKind.Split, Race: RaceIndex(result)))
                 : [])
             .ToList();
         var noTime = race.Results
             .Where(result => result.TimeValue is null)
-            .Select(result => string.Format(CultureInfo.InvariantCulture, settings.Texts.NoTime, result.Place.Length > 0 ? result.Place : settings.Texts.NoPlace, Skater(result)))
+            .Select(result => string.Format(CultureInfo.InvariantCulture, settings.Texts.NoTime, result.Place.Length > 0 ? result.Place : settings.Texts.NoPlace, WithRace(result, Skater(result))))
+            .Concat(source.Missing.Select(part => string.Format(CultureInfo.InvariantCulture, settings.Texts.NoResults, part)))
             .ToList();
 
         // 2. Connect.
@@ -182,7 +195,7 @@ public sealed class FinishImageExport(
                     approximate.Add(mark.Label);
                 }
 
-                drawn.Add(new FinishMark(x, mark.Label, isApproximate, mark.Kind));
+                drawn.Add(new FinishMark(x, mark.Label, isApproximate, mark.Kind, mark.Race));
             }
 
             // ImageExport accepts only a file name: FinishLynx writes it to its output folder, where it writes the .lif files.
@@ -193,7 +206,7 @@ public sealed class FinishImageExport(
 
             string[] header =
             [
-                $"{race.RaceNumber}  {race.EventName}".Trim(),
+                $"{(race.Parts.Count > 0 ? string.Join(" + ", race.Parts) : race.RaceNumber)}  {race.EventName}".Trim(),
                 $"{string.Format(CultureInfo.InvariantCulture, settings.Texts.Camera, w)}     {string.Format(CultureInfo.InvariantCulture, settings.Texts.Exported, exportTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))}",
             ];
             List<string> footer =
@@ -203,7 +216,7 @@ public sealed class FinishImageExport(
                 .. approximate.Select(label => string.Format(CultureInfo.InvariantCulture, settings.Texts.Approximate, label)),
             ];
             var (jpeg, _) = FinishImageRenderer.Render(image, drawn, header, footer,
-                settings.Render with { FinishLegend = settings.Texts.FinishLegend, SplitLegend = settings.Texts.SplitLegend });
+                settings.Render with { FinishLegend = settings.Texts.FinishLegend, SplitLegend = settings.Texts.SplitLegend, Races = race.Parts });
             var output = Path.Combine(settings.OutputFolder, $"{LynxPaths.SafeName(raceNumber)}-cam{w}.jpg");
             WriteOutput(output, jpeg, w);
             files.Add(output);

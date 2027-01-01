@@ -18,6 +18,9 @@ Export
 - Select a race once it is scored, then click Export Image (Ctrl+E, or Cmd+E on a
   Mac). The images go to the output folder: <race>-cam1.jpg, <race>-cam2.jpg, ...
 - Exporting a race again replaces its images.
+- Races that GcpvLynx merged (10C and 10D as 10CD) give one image, 10CD-cam1.jpg,
+  also after the unmerge. The skater of 10D has a line in another colour and a
+  label that starts with 10D.
 
 Windows
 - Extract the zip file to a folder, for example Documents\StillLynx.
@@ -58,6 +61,9 @@ Exportation
   (Ctrl+E, ou Cmd+E sur Mac). Les images vont dans le dossier de sortie :
   <course>-cam1.jpg, <course>-cam2.jpg, ...
 - Exporter une course de nouveau remplace ses images.
+- Les courses fusionnées par GcpvLynx (10C et 10D en 10CD) donnent une seule image,
+  10CD-cam1.jpg, même une fois séparées. Le patineur de 10D a une ligne d'une autre
+  couleur et une étiquette qui commence par 10D.
 
 Windows
 - Extrayez le fichier zip dans un dossier, par exemple Documents\StillLynx.
