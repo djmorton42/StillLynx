@@ -128,7 +128,7 @@ The main window shows a warning bar when a folder is not set or missing, with a 
 
 GcpvLynx can merge a race with one skater into the race before it, so FinishLynx times 10C and 10D as one event, `10CD`. After the race it unmerges `10CD-1-01.lif` into `10C-1-01.lif` and `10D-1-01.lif` (the merged file becomes `.lif.bak`), with the lanes and places of each race. FinishLynx still has only `(10CD-1-1).evn`, so neither file has an event of its own. Without the rules below, 10C and 10D showed "Not found" and auto-export left them out without a message.
 
-- **Which events there are**: the `.evn` names (`EventRaces.Match`), not `Lynx.evt`. Reason: `Lynx.evt` is written again during a meet and loses races already skated (in the samples, `current_backup_day1` has 103 events and a `Lynx.evt` with 16 races). A `.evn` name has the merged race number, and the file stays.
+- **Which events there are**: the `.evn` names (`EventRaces.Match`), not `Lynx.evt`. Reason: the `.evn` is the file FinishLynx must open, and its name has the merged race number, so `Lynx.evt` is not needed to find it.
 - A merged race number is a number and two or more letters in order (`10CD`, `15ABC`; not `12SF`).
 - When a `.lif` has no event of its own and a merged event (same round and heat) has its race, the files of all races of that event are **one row and one export**, named after the event: race `10CD`, `10CD-cam1.jpg`. If each race has its own event, they stay apart: they were skated apart.
 - If the merged `.lif` is there (not unmerged, or scored again after the unmerge), it has the results, unless the files of all the races are there and one is newer.

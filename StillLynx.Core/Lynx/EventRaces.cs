@@ -27,7 +27,7 @@ public static class EventRaces
     /// <summary>
     /// The races to export, in the order of <paramref name="races"/>. Mostly each <c>.lif</c> is a race with its own event (<see cref="EventFiles.Find"/>).
     /// When a <c>.lif</c> has no event of its own but a merged event has its race (<c>10D</c> in <c>10CD</c>), the files of that event's races are one race.
-    /// The names of the <c>.evn</c> files say which events there are. Reason: <c>Lynx.evt</c> is written again during a meet and can lose the races already skated.
+    /// The names of the <c>.evn</c> files say which events there are. Reason: the <c>.evn</c> is the file FinishLynx must open, and its name has the merged race number.
     /// </summary>
     /// <param name="lynxEvt">
     /// Gives the text of <c>Lynx.evt</c>, or null. Read only for a merged race that is not unmerged: then only that file tells which skater is in which race.
