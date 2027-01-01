@@ -8,6 +8,9 @@ namespace StillLynx.App.Views;
 
 public partial class MainWindow : Window
 {
+    /// <summary>The Race column of the results: only a merged race has it.</summary>
+    private const int ResultRaceColumn = 1;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -32,6 +35,10 @@ public partial class MainWindow : Window
                     if (e.PropertyName is nameof(MainWindowViewModel.SelectedImage))
                     {
                         ShowImage(viewModel.SelectedImage);
+                    }
+                    else if (e.PropertyName is nameof(MainWindowViewModel.ShowResultRaces))
+                    {
+                        ResultsGrid.Columns[ResultRaceColumn].IsVisible = viewModel.ShowResultRaces;
                     }
                     else if (e.PropertyName is nameof(MainWindowViewModel.Zoom))
                     {

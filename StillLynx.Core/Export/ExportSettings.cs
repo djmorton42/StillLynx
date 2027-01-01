@@ -38,6 +38,7 @@ public sealed record ExportSettings(string OutputFolder, string LynxOutputFolder
 /// <param name="NoTime"><c>{0}</c>: the place code (DNF, DQ) or empty; <c>{1}</c>: the skater (lane or ID).</param>
 /// <param name="NotInImage"><c>{0}</c>: the label of the mark.</param>
 /// <param name="Approximate"><c>{0}</c>: the label of the mark.</param>
+/// <param name="NoResults"><c>{0}</c>: a race of a merged race that has no <c>.lif</c> file.</param>
 public sealed record ExportTexts(
     string Camera = "Camera {0}",
     string Exported = "Exported {0}",
@@ -46,4 +47,5 @@ public sealed record ExportTexts(
     string Approximate = "{0}: approximate (capture gap, dotted line)",
     string NoPlace = "No time",
     string FinishLegend = "Finish",
-    string SplitLegend = "Last split");
+    string SplitLegend = "Last split",
+    string NoResults = "{0}: no results");

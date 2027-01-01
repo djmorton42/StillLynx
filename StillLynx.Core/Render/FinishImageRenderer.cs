@@ -6,7 +6,8 @@ namespace StillLynx.Core.Render;
 /// <param name="X">The pixel column in the exported image: the column of the hash line at the skater's time.</param>
 /// <param name="Label">The text at the top of the line, for example <c>L4  2:47.652</c>.</param>
 /// <param name="Approximate">True if the time is in a capture gap: the line is dotted.</param>
-public sealed record FinishMark(int X, string Label, bool Approximate, MarkKind Kind = MarkKind.Finish);
+/// <param name="Race">The position of the skater's race in <see cref="RenderOptions.Races"/>. A finish line of a race after the first has its own colour.</param>
+public sealed record FinishMark(int X, string Label, bool Approximate, MarkKind Kind = MarkKind.Finish, int Race = 0);
 
 /// <summary>What a line marks. Finish labels go along the top of the image, split labels along the bottom.</summary>
 public enum MarkKind
@@ -47,6 +48,9 @@ public sealed record RenderOptions(bool CropToFinish = true, int Margin = 300, s
 
     /// <summary>The legend of the split lines at the right of the header, or null for none. Shown only when the image has a split line.</summary>
     public string? SplitLegend { get; init; }
+
+    /// <summary>The races of a merged race, for example <c>10C</c> and <c>10D</c>. Each has its own entry in the legend. Empty for other races.</summary>
+    public IReadOnlyList<string> Races { get; init; } = [];
 
     public const string DefaultLineColour = "#FFE000";
     public const string DefaultSplitColour = "#00E5FF";
@@ -97,6 +101,9 @@ public static class FinishImageRenderer
     private const int LegendSampleWidth = 12;
     private const int LegendGap = 16;
 
+    /// <summary>The finish lines of the other races of a merged race: magenta, orange, green. Not the default finish colour or split colour.</summary>
+    private static readonly SKColor[] OtherRaceColours = [new(0xFF, 0x4F, 0xD8), new(0xFF, 0x8A, 0x1F), new(0x4D, 0xF0, 0x5A)];
+
     private static readonly SKColor OutlineColour = new(0x10, 0x10, 0x10);
     private static readonly SKColor LabelBoxColour = new(0x10, 0x18, 0x24, 0xD0);
     private static readonly SKColor BandColour = new(0x13, 0x20, 0x2E);
@@ -123,11 +130,20 @@ public static class FinishImageRenderer
 
         var finishColour = RenderOptions.ParseColour(options.LineColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultLineColour)!.Value;
         var splitColour = RenderOptions.ParseColour(options.SplitColour) ?? RenderOptions.ParseColour(RenderOptions.DefaultSplitColour)!.Value;
-        SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : finishColour;
+        var otherColours = ColoursOfOtherRaces(finishColour, splitColour);
+        SKColor RaceColour(int race) => race == 0 ? finishColour : otherColours[(race - 1) % otherColours.Count];
+        SKColor ColourOf(FinishMark mark) => mark.Kind == MarkKind.Split ? splitColour : RaceColour(mark.Race);
 
         // A legend at the right of the header: a sample of each kind of line on the image, with its name.
         List<(string Text, SKColor Colour)> legend = [];
-        if (header.Count > 0 && options.FinishLegend is { Length: > 0 } finishLegend && marks.Any(mark => mark.Kind == MarkKind.Finish))
+        if (header.Count > 0 && options.Races.Count > 1)
+        {
+            // A merged race: an entry for each race with a finish line, also when the legend has no text. Reason: it says which colour is which race.
+            legend.AddRange(Enumerable.Range(0, options.Races.Count)
+                .Where(race => marks.Any(mark => mark.Kind == MarkKind.Finish && mark.Race == race))
+                .Select(race => ($"{options.FinishLegend} {options.Races[race]}".Trim(), RaceColour(race))));
+        }
+        else if (header.Count > 0 && options.FinishLegend is { Length: > 0 } finishLegend && marks.Any(mark => mark.Kind == MarkKind.Finish))
         {
             legend.Add((finishLegend, finishColour));
         }
@@ -248,6 +264,16 @@ public static class FinishImageRenderer
         using var data = pixels.Encode(new SKJpegEncoderOptions(JpegQuality, SKJpegEncoderDownsample.Downsample444, SKJpegEncoderAlphaOption.Ignore))
                          ?? throw new InvalidOperationException("SkiaSharp could not encode the JPEG.");
         return (data.ToArray(), new RenderLayout(cropLeft, cropWidth, imageLeft, headerHeight, width, height, labels, pieces));
+    }
+
+    /// <summary>
+    /// The colours for the other races of a merged race. One that looks like the finish colour or the split colour goes last.
+    /// Reason: the operator chooses those two, and a merged race must still show its races apart.
+    /// </summary>
+    internal static IReadOnlyList<SKColor> ColoursOfOtherRaces(SKColor finish, SKColor split)
+    {
+        static bool Alike(SKColor a, SKColor b) => Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue) < 160;
+        return [.. OtherRaceColours.OrderBy(colour => Alike(colour, finish) || Alike(colour, split))];
     }
 
     private static bool HasLabel(FinishMark mark) => !string.IsNullOrWhiteSpace(mark.Label);

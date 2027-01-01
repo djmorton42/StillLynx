@@ -55,6 +55,33 @@ public class FinishImageRendererTests
     }
 
     [Fact]
+    public void A_skater_of_another_race_of_a_merged_race_has_a_line_in_another_colour()
+    {
+        using var image = Image();
+        FinishMark[] marks = [new(1000, "L4", false), new(1250, "10D  L1", false, MarkKind.Finish, Race: 1)];
+
+        var (jpeg, layout) = FinishImageRenderer.Render(image, marks, ["10C + 10D", "Camera 1"], [], new RenderOptions(true, 100) { Races = ["10C", "10D"] });
+
+        using var result = SKBitmap.Decode(jpeg);
+        var y = layout.ImageTop + 150;
+        Assert.True(IsYellow(result.GetPixel(layout.ColumnOf(1000)!.Value, y)));
+        var other = result.GetPixel(layout.ColumnOf(1250)!.Value, y);
+        Assert.True(other.Red > 200 && other.Green < 130 && other.Blue > 160, other.ToString());
+    }
+
+    [Fact]
+    public void The_colour_of_another_race_is_not_one_the_operator_chose()
+    {
+        var (magenta, cyan) = (new SKColor(0xFF, 0x40, 0xE0), new SKColor(0x00, 0xE5, 0xFF));
+
+        var colours = FinishImageRenderer.ColoursOfOtherRaces(magenta, cyan);
+
+        Assert.Equal(3, colours.Distinct().Count());
+        Assert.Equal(new SKColor(0xFF, 0x8A, 0x1F), colours[0]);
+        Assert.Equal(new SKColor(0xFF, 0x4F, 0xD8), colours[^1]);
+    }
+
+    [Fact]
     public void A_split_line_has_the_split_colour_and_its_label_is_at_the_bottom_of_the_image()
     {
         using var image = Image();

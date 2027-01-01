@@ -27,6 +27,7 @@
   <data name="EventFileFound" xml:space="preserve"><value>Trouvé</value></data>
   <data name="EventFileNotFound" xml:space="preserve"><value>Introuvable</value></data>
   <data name="EventFileSeveral" xml:space="preserve"><value>Plus d'un</value></data>
+  <data name="RaceWithoutLif" xml:space="preserve"><value>Pas de .lif ({0})</value></data>
   <data name="ResultsHeader" xml:space="preserve"><value>Course</value></data>
   <data name="TabResults" xml:space="preserve"><value>Résultats</value></data>
   <data name="TabImages" xml:space="preserve"><value>Images</value></data>
@@ -64,6 +65,8 @@
   <data name="NoteNotInImage" xml:space="preserve"><value>La caméra {0} ne montre pas {1}.</value></data>
   <data name="NoteApproximate" xml:space="preserve"><value>Sur la caméra {0}, la ligne de {1} est approximative (trou de capture, ligne pointillée).</value></data>
   <data name="NoteNoFinishers" xml:space="preserve"><value>La course n'a aucun temps, donc les images n'ont aucune ligne.</value></data>
+  <data name="NoteRaceMissing" xml:space="preserve"><value>La course {0} n'a pas de fichier .lif, donc ses patineurs n'ont aucune ligne.</value></data>
+  <data name="NoteRacesUnknown" xml:space="preserve"><value>{0} est une course fusionnée, mais elle n'est pas dans le Lynx.evt du dossier des épreuves. L'image ne montre donc pas qui est dans quelle course.</value></data>
   <data name="ErrorReadResults" xml:space="preserve"><value>Impossible de lire les fichiers de la course.</value></data>
   <data name="ErrorConnect" xml:space="preserve"><value>Impossible de se connecter à FinishLynx à {0}.</value></data>
   <data name="ErrorOpenEvent" xml:space="preserve"><value>FinishLynx n'a pas ouvert l'épreuve.</value></data>
@@ -84,6 +87,7 @@
   <data name="ImageExported" xml:space="preserve"><value>Exportée le {0}</value></data>
   <data name="ImageNoPlace" xml:space="preserve"><value>Sans temps</value></data>
   <data name="ImageNotInImage" xml:space="preserve"><value>{0} hors de l'image</value></data>
+  <data name="ImageNoResults" xml:space="preserve"><value>{0} sans résultats</value></data>
   <data name="ImageLegendFinish" xml:space="preserve"><value>Arrivée</value></data>
   <data name="ImageLegendSplit" xml:space="preserve"><value>Dernier passage</value></data>
   <data name="ImageApproximate" xml:space="preserve"><value>{0} approximatif (pointillé)</value></data>

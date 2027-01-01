@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private readonly Func<UserPreferences, FinishImageExport> _newExport;
     private LifFolderScanner? _scanner;
+    private LynxEvtFile? _lynxEvt;
 
     /// <param name="newExport">Makes the export for the current settings. Tests give one with a fake FinishLynx.</param>
     public MainWindowViewModel(Localizer localizer, IDialogs dialogs, UserPreferencesStore store, Func<UserPreferences, FinishImageExport>? newExport = null)
@@ -140,10 +141,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         ShowCamera(SelectedImage?.Camera);
         ShowLog(newest: true);
+        OnPropertyChanged(nameof(ShowResultRaces));
     }
+
+    /// <summary>True if the selected race is a merged race, and it is known which skater is in which race.</summary>
+    public bool ShowResultRaces => SelectedRace is { Race.Parts.Count: > 0 };
 
     private void OnSelectedRaceImagesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(RaceRow.Race))
+        {
+            OnPropertyChanged(nameof(ShowResultRaces));
+        }
+
         if (e.PropertyName == nameof(RaceRow.Images))
         {
             ShowCamera(SelectedImage?.Camera);
@@ -282,6 +292,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             var scanner = _scanner;
             var eventsFolder = Preferences.EventsFolder;
+            if (_lynxEvt is null || _lynxEvt.Folder != eventsFolder)
+            {
+                _lynxEvt = new LynxEvtFile(eventsFolder);
+            }
+
+            var lynxEvt = _lynxEvt;
             var outputFolder = Preferences.OutputFolder;
             var logFolder = LogFolder;
             var rows = await Task.Run(() =>
@@ -299,9 +315,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
                 var images = ImagesIn(outputFolder);
                 var logs = ExportLogs.List(logFolder);
-                return races.Select(race => (Race: race, Event: EventFiles.Find(events, race),
-                    Images: images.TryGetValue(LynxPaths.SafeName(race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[],
-                    Logs: logs.TryGetValue(LynxPaths.SafeName(race.RaceNumber), out var raceLogs) ? raceLogs : (IReadOnlyList<ExportLog>)[])).ToList();
+                return EventRaces.Match(races, events, lynxEvt.Read).Select(source => (Source: source,
+                    Images: images.TryGetValue(LynxPaths.SafeName(source.Race.RaceNumber), out var list) ? list : (IReadOnlyList<ExportedImage>)[],
+                    Logs: logs.TryGetValue(LynxPaths.SafeName(source.Race.RaceNumber), out var raceLogs) ? raceLogs : (IReadOnlyList<ExportLog>)[])).ToList();
             });
             SyncRaces(rows);
         }
@@ -368,11 +384,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly Dictionary<string, DateTime> _autoFailed = new(StringComparer.Ordinal);
 
 
-    /// <summary>The next race to export automatically, or null: one with an event file and a finisher whose .lif is newer than its first image.</summary>
+    /// <summary>
+    /// The next race to export automatically, or null: one with an event file and a finisher whose .lif is newer than its first image.
+    /// A merged race waits until each of its races has a .lif. Reason: an image without one of the skaters is wrong.
+    /// </summary>
     private RaceRow? NextAutoExport() => Races
-        .Where(row => row.HasEventFile && row.Finishers > 0 && row.Race.WriteTimeUtc is { } lifTime
+        .Where(row => !row.HasFileProblem && row.Finishers > 0 && row.Race.WriteTimeUtc is { } lifTime
             && (row.LastExport is not { } exported || lifTime > exported.ToUniversalTime())
-            && !(_autoFailed.TryGetValue(row.LifPath, out var failed) && failed == lifTime))
+            && !(_autoFailed.TryGetValue(row.Key, out var failed) && failed == lifTime))
         .OrderBy(row => row.Race.WriteTimeUtc)
         .FirstOrDefault();
 
@@ -393,7 +412,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 var lifTime = row.Race.WriteTimeUtc!.Value;
                 if (!await ExportRowAsync(row, automatic: true))
                 {
-                    _autoFailed[row.LifPath] = lifTime;
+                    _autoFailed[row.Key] = lifTime;
                 }
             }
         }
@@ -402,10 +421,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Exports a race and shows the result. False if it failed. Then reads the folders again, so the race shows its new images.</summary>
     private async Task<bool> ExportRowAsync(RaceRow row, bool automatic)
     {
-        if (row.EventFile.Path is not { } eventFile)
+        if (!row.HasEventFile)
         {
             return false;
         }
+
+        var source = row.Source;
 
         IsExporting = true;
         var raceNumber = row.RaceNumber;
@@ -423,7 +444,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             FinishLabel = Preferences.FinishLabel,
             ShowSplits = Preferences.ShowSplits,
             SplitLabel = Preferences.SplitLabel,
-            Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"], Settings.FinishLegend, Settings.SplitLegend),
+            Texts = new ExportTexts(L["ImageCamera"], L["ImageExported"], "{0}  {1}", L["ImageNotInImage"], L["ImageApproximate"], L["ImageNoPlace"], Settings.FinishLegend, Settings.SplitLegend, L["ImageNoResults"]),
         };
         var exported = false;
 
@@ -451,8 +472,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         try
         {
-            var result = await Task.Run(() => _newExport(Preferences).RunAsync(row.LifPath, eventFile, raceNumber, settings, progress));
-            Finish(() => ShowDone(raceNumber, row.Race, result, automatic));
+            var result = await Task.Run(() => _newExport(Preferences).RunAsync(source, settings, progress));
+            Finish(() => ShowDone(source, result, automatic));
             exported = true;
         }
         catch (ExportException e)
@@ -506,12 +527,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _ => L.Format("ProgressCamera", progress.Window, progress.WindowCount),
     }, hasFolder: false);
 
-    private void ShowDone(string raceNumber, LifRace race, ExportResult result, bool automatic)
+    private void ShowDone(EventRace source, ExportResult result, bool automatic)
     {
+        var raceNumber = source.Race.RaceNumber;
         var notes = new List<string>();
-        if (!race.Finishers.Any())
+        if (!source.Race.Finishers.Any())
         {
             notes.Add(L["NoteNoFinishers"]);
+        }
+
+        notes.AddRange(source.Missing.Select(part => L.Format("NoteRaceMissing", part)));
+        if (source.RacesUnknown)
+        {
+            notes.Add(L.Format("NoteRacesUnknown", raceNumber));
         }
 
         foreach (var camera in result.Cameras)
@@ -589,19 +617,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return images.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<ExportedImage>)[.. pair.Value.OrderBy(image => image.Camera)], StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>The results folder of the rows in <see cref="Races"/>.</summary>
+    private string _racesFolder = "";
+
     /// <summary>Makes the race list the same as <paramref name="races"/>, in its order. A row that stays keeps its object, so the selection stays.</summary>
-    private void SyncRaces(IReadOnlyList<(LifRace Race, EventFileMatch Event, IReadOnlyList<ExportedImage> Images, IReadOnlyList<ExportLog> Logs)> races)
+    private void SyncRaces(IReadOnlyList<(EventRace Source, IReadOnlyList<ExportedImage> Images, IReadOnlyList<ExportLog> Logs)> races)
     {
-        var existing = Races.ToDictionary(row => row.LifPath, StringComparer.Ordinal);
-        var folder = Preferences.ResultsFolder;
+        // The rows of another results folder are gone. Reason: a key does not have the folder.
+        if (_racesFolder != Preferences.ResultsFolder)
+        {
+            _racesFolder = Preferences.ResultsFolder;
+            SelectedRace = null;
+            Races.Clear();
+        }
+
+        var existing = Races.ToDictionary(row => row.Key, StringComparer.Ordinal);
         for (var i = 0; i < races.Count; i++)
         {
-            var (race, eventFile, images, logs) = races[i];
-            var path = Path.Combine(folder, race.FileName);
-            if (!existing.TryGetValue(path, out var row))
+            var (source, images, logs) = races[i];
+            if (!existing.TryGetValue(source.Key, out var row))
             {
-                row = new RaceRow(L, path);
-                existing[path] = row;
+                row = new RaceRow(L, source);
+                existing[source.Key] = row;
                 Races.Insert(i, row);
             }
             else if (Races.IndexOf(row) is var index && index != i)
@@ -609,7 +646,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 Races.Move(index, i);
             }
 
-            row.Update(race, eventFile, images, logs);
+            row.Update(source, images, logs);
         }
 
         while (Races.Count > races.Count)

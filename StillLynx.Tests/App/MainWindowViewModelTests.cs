@@ -330,6 +330,58 @@ public class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task An_unmerged_race_is_one_row_and_auto_export_makes_one_image_when_both_files_are_there()
+    {
+        WriteRace("10C-1-01.lif", "10C,1,1,Final\r\n1,16,2,A,B,C,2:46.500,,\r\n2,12,1,A,B,C,2:46.700,,\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Final (10CD-1-1).evn"), "event");
+        var lynx = new FakeLynx(Folder("lynx"), [FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
+        viewModel.AutoExport = true;
+        await viewModel.RefreshAsync();
+
+        var row = viewModel.Races.Single();
+        Assert.Equal(("10CD", "No .lif for 10D", true), (row.RaceNumber, row.EventFileText, row.HasFileProblem));
+        Assert.Equal(0, EventOpens(lynx));
+
+        WriteRace("10D-1-01.lif", "10D,1,1,Final\r\n1,44,1,A,B,C,2:46.600,,\r\n");
+        await viewModel.RefreshAsync();
+
+        Assert.Same(row, viewModel.Races.Single());
+        Assert.Equal((3, "Found"), (row.Finishers, row.EventFileText));
+        Assert.Equal(1, EventOpens(lynx));
+        Assert.Equal(["10CD-cam1.jpg"], Directory.EnumerateFiles(Folder("out")).Select(Path.GetFileName));
+        Assert.Equal(MessageKind.Success, viewModel.MessageKind);
+        viewModel.SelectedRace = row;
+        Assert.True(viewModel.ShowResultRaces);
+        Assert.Equal(["10C", "10C", "10D"], row.Results.Select(result => result.Race));
+
+        await viewModel.RefreshAsync();
+        Assert.Equal(1, EventOpens(lynx));
+    }
+
+    [Fact]
+    public async Task A_merged_race_that_is_not_in_Lynx_evt_is_exported_with_a_warning()
+    {
+        WriteRace("10CD-1-01.lif", "10CD,1,1,Final\r\n1,16,2,A,B,C,2:46.500,,\r\n2,44,3,A,B,C,2:46.700,,\r\n");
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Final (10CD-1-1).evn"), "event");
+        var lynx = new FakeLynx(Folder("lynx"), [FakeWindow.Linear(2000, 32, 1000, TimeSpan.FromSeconds(166))]);
+        var viewModel = NewViewModel(_ => new FinishImageExport((_, _, _) => Task.FromResult<Core.RemoteControl.ILynxRemote>(lynx)));
+        await viewModel.RefreshAsync();
+        viewModel.SelectedRace = viewModel.Races.Single();
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(MessageKind.Warning, viewModel.MessageKind);
+        Assert.Contains("10CD is a merged race", viewModel.Message);
+
+        File.WriteAllText(Path.Combine(Folder("lynx"), "Lynx.evt"), "10CD,,,Final\r\n,16,2\r\n,44,3\r\n");
+        await viewModel.RefreshAsync();
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(MessageKind.Success, viewModel.MessageKind);
+        Assert.Equal(["10C", "10D"], viewModel.SelectedRace!.Results.Select(result => result.Race));
+    }
+
+    [Fact]
     public void A_port_that_is_not_a_number_is_not_saved()
     {
         var viewModel = NewViewModel();
